@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>英語マスター統合版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 2px, transparent 2px);
+            background-size: 30px 30px;
+            overscroll-behavior-y: none; /* スワイプでの無駄なスクロールを防ぐ */
+        }
+        
+        .pop-text { text-shadow: 1px 1px 0px #fff, 2px 2px 0px #cbd5e1; }
+        .btn-push:active { transform: translateY(3px); border-bottom-width: 0px !important; margin-top: 3px; }
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .flip-transition { transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1); }
+        .card-shadow { box-shadow: 0 8px 20px -5px rgba(0, 0, 0, 0.1); }
+        .no-select { user-select: none; -webkit-user-select: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        @keyframes fade-in-out {
+            0% { opacity: 0; transform: translateY(10px) translateX(-50%); }
+            10% { opacity: 1; transform: translateY(0) translateX(-50%); }
+            90% { opacity: 1; transform: translateY(0) translateX(-50%); }
+            100% { opacity: 0; transform: translateY(-10px) translateX(-50%); }
+        }
+        .toast-anim { animation: fade-in-out 2.5s ease-in-out forwards; }
+        @keyframes success-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .animate-success { animation: success-pop 0.3s ease-out; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-start p-1 sm:p-2 pt-2 overflow-hidden">
+
+    <div class="w-full max-w-md h-full flex flex-col">
+        <!-- Global Toast -->
+        <div id="toast" class="fixed top-2 left-1/2 transform -translate-x-1/2 z-50 hidden pointer-events-none">
+            <div class="bg-gray-800 text-white px-4 py-2 rounded-full shadow-lg text-xs font-bold" id="toast-message">Message</div>
+        </div>
+
+        <!-- Global Navigation Tabs (高さを抑える) -->
+        <div class="flex justify-center gap-1 mb-2 bg-white p-1 rounded-xl shadow-sm border-2 border-slate-200 shrink-0">
+            <button id="nav-kata-btn" class="flex-1 py-1.5 px-2 rounded-lg font-black text-sm transition-all bg-indigo-500 text-white shadow-sm">
+                📖 カタカナ英語
+            </button>
+            <button id="nav-tense-btn" class="flex-1 py-1.5 px-2 rounded-lg font-black text-sm transition-all bg-transparent text-slate-500 hover:bg-slate-100">
+                ⏳ 時制マスター
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- APP 1: カタカナ英語 (Katakana App) -->
+        <!-- ========================================== -->
+        <div id="kata-app-view" class="flex-grow flex flex-col w-full h-full pb-2">
+            <header class="text-center mb-2 shrink-0">
+                <h1 class="text-xl sm:text-2xl font-black text-indigo-700 mb-1.5 pop-text tracking-wide flex items-center justify-center gap-1">
+                    <span>🎮</span> 日本語になってる英語 <span>✨</span>
+                </h1>
+                
+                <div class="flex justify-center">
+                    <div class="bg-indigo-100 rounded-lg p-1 flex shadow-inner border border-indigo-200">
+                        <button id="k-mode-all" class="px-3 py-1 rounded-md bg-white shadow-sm text-xs font-bold text-indigo-700 transition-all border-b-2 border-indigo-200">
+                            すべて
+                        </button>
+                        <button id="k-mode-weak" class="px-3 py-1 rounded-md text-indigo-500 text-xs font-bold transition-all hover:text-indigo-700">
+                            苦手 (<span id="k-weak-count">0</span>)
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- カード自体の高さを縮小 -->
+            <div class="relative w-full h-[280px] sm:h-[300px] perspective-1000 mb-3 cursor-pointer no-select group shrink-0" id="k-flashcard-container">
+                <div id="k-flashcard" class="w-full h-full absolute transform-style-3d flip-transition card-shadow rounded-2xl bg-white">
+                    <!-- FRONT -->
+                    <div class="absolute w-full h-full backface-hidden bg-white rounded-2xl flex flex-col items-center justify-between p-4 border-4 border-yellow-300 transition-colors shadow-sm">
+                        <div class="w-full flex justify-between items-start">
+                            <button class="k-speaker-btn flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-600 hover:bg-blue-200 rounded-full shadow-sm border-b-2 border-blue-300 active:translate-y-0.5 active:border-b-0">
+                                🔊 <span class="text-xs font-bold">発音</span>
+                            </button>
+                            <span id="k-counter-front" class="text-xs font-bold text-yellow-600 bg-yellow-100 px-2 py-0.5 rounded-full mt-1 border border-yellow-200">1 / 100</span>
+                            <button class="k-star-btn p-1 text-gray-300 hover:text-yellow-400 transition-transform hover:scale-110 rounded-full">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                            </button>
+                        </div>
+                        <div class="flex-grow flex flex-col justify-center w-full">
+                            <h2 id="k-word-front" class="text-3xl sm:text-4xl font-black text-indigo-900 text-center px-1 break-words">Word</h2>
+                        </div>
+                        <div class="flex items-center gap-1 text-yellow-600 font-bold bg-yellow-50 px-3 py-1 rounded-full border border-yellow-200 text-xs">
+                            👆 タップして裏返す
+                        </div>
+                    </div>
+                    <!-- BACK -->
+                    <div class="absolute w-full h-full backface-hidden bg-cyan-50 rounded-2xl flex flex-col items-center justify-between p-4 rotate-y-180 border-4 border-cyan-300 transition-colors shadow-sm">
+                        <div class="w-full flex justify-between items-start shrink-0">
+                            <button class="k-speaker-btn flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-600 hover:bg-blue-200 rounded-full shadow-sm border-b-2 border-blue-300 active:translate-y-0.5 active:border-b-0">
+                                🔊 <span class="text-xs font-bold">発音</span>
+                            </button>
+                            <span id="k-counter-back" class="text-xs font-bold text-cyan-700 bg-cyan-100 px-2 py-0.5 rounded-full mt-1 border border-cyan-200">1 / 100</span>
+                            <button class="k-star-btn p-1 text-gray-300 hover:text-yellow-400 transition-transform hover:scale-110 rounded-full">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                            </button>
+                        </div>
+                        <div class="flex-grow flex flex-col justify-center items-center w-full min-h-0">
+                            <h2 id="k-katakana-back" class="text-xl sm:text-2xl font-black text-cyan-700 mb-1 text-center px-1 break-words leading-tight">カタカナ</h2>
+                            <p id="k-meaning-back" class="text-sm sm:text-base font-bold text-gray-700 text-center px-2 mb-2">Meaning</p>
+                            <div class="w-full px-2 mt-1">
+                                <input type="text" id="k-practice-input" class="w-full bg-white border-2 border-cyan-200 rounded-xl px-3 py-1.5 text-center text-indigo-800 font-bold text-base placeholder-cyan-300 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-100 transition-all" placeholder="えいごをいれてね！" autocomplete="off" spellcheck="false">
+                            </div>
+                        </div>
+                        <div class="w-full flex justify-center mt-2 shrink-0">
+                            <a id="k-search-link" href="#" target="_blank" class="flex items-center gap-1 text-xs text-white bg-cyan-500 font-bold py-1.5 px-4 rounded-full border-b-2 border-cyan-600 hover:bg-cyan-400 active:translate-y-0.5 active:border-b-0 transition-all shadow-sm">
+                                🔍 英文イラストを検索
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ボタングループも高さを抑える -->
+            <div class="flex items-center justify-between gap-2 mt-auto mb-3 shrink-0">
+                <button id="k-prev-btn" class="btn-push flex-1 bg-rose-400 border-b-4 border-rose-600 text-white font-black py-2.5 rounded-xl shadow-sm hover:bg-rose-500 text-sm">◀ もどる</button>
+                <button id="k-shuffle-btn" class="btn-push flex-none bg-purple-500 border-b-4 border-purple-700 text-white font-black py-2.5 px-4 rounded-xl shadow-sm hover:bg-purple-600">🔀</button>
+                <button id="k-next-btn" class="btn-push flex-1 bg-sky-500 border-b-4 border-sky-700 text-white font-black py-2.5 rounded-xl shadow-sm hover:bg-sky-600 text-sm">すすむ ▶</button>
+            </div>
+            
+            <div class="w-full bg-white rounded-full h-3 overflow-hidden shadow-inner border border-indigo-100 p-0.5 shrink-0">
+                <div id="k-progress-bar" class="bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- APP 2: 時制マスター (Tense App) -->
+        <!-- ========================================== -->
+        <div id="tense-app-view" class="hidden flex-grow flex flex-col w-full h-full pb-2">
+            <header class="text-center mb-1 shrink-0">
+                <h1 class="text-xl sm:text-2xl font-black text-slate-800 mb-1.5 pop-text tracking-wide flex items-center justify-center gap-1">
+                    <span>⏳</span> 時制マスター <span>🚀</span>
+                </h1>
+                
+                <div class="flex overflow-x-auto gap-1.5 pb-1 mb-1 w-full custom-scrollbar justify-start sm:justify-center px-1" id="t-tabs">
+                    <button class="t-tab shrink-0 px-3 py-1 rounded-full font-bold text-xs shadow-sm transition-all border" data-tense="past">過去形</button>
+                    <button class="t-tab shrink-0 px-3 py-1 rounded-full font-bold text-xs shadow-sm transition-all border" data-tense="future">未来形(will)</button>
+                    <button class="t-tab shrink-0 px-3 py-1 rounded-full font-bold text-xs shadow-sm transition-all border" data-tense="perfect">現在完了形</button>
+                    <button class="t-tab shrink-0 px-3 py-1 rounded-full font-bold text-xs shadow-sm transition-all border" data-tense="modal">助動詞</button>
+                </div>
+
+                <div class="flex justify-center">
+                    <div class="bg-slate-200 rounded-lg p-1 flex shadow-inner border border-slate-300">
+                        <button id="t-mode-all" class="px-3 py-1 rounded-md bg-white shadow-sm text-xs font-bold text-slate-700 transition-all border-b-2 border-slate-300">すべて</button>
+                        <button id="t-mode-weak" class="px-3 py-1 rounded-md text-slate-500 text-xs font-bold transition-all hover:text-slate-700">苦手 (<span id="t-weak-count">0</span>)</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 高さを大幅にカット -->
+            <div class="relative w-full h-[320px] sm:h-[340px] perspective-1000 mb-3 cursor-pointer no-select group shrink-0" id="t-flashcard-container">
+                <div id="t-flashcard" class="w-full h-full absolute transform-style-3d flip-transition card-shadow rounded-2xl bg-white border-4">
+                    <!-- FRONT -->
+                    <div class="absolute w-full h-full backface-hidden bg-white rounded-2xl flex flex-col items-center p-3 transition-colors shadow-sm" id="t-front-side">
+                        <div class="w-full flex justify-between items-start mb-1 shrink-0">
+                            <button class="t-speaker-main flex items-center justify-center gap-1 px-3 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-full shadow-sm border-b-2 border-slate-300 active:translate-y-0.5 active:border-b-0">
+                                🔊 <span class="text-[10px] font-bold">現在形</span>
+                            </button>
+                            <span id="t-counter-front" class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 mt-1">1 / X</span>
+                            <button class="t-star-btn p-1 text-gray-300 transition-transform hover:scale-110 rounded-full">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                            </button>
+                        </div>
+                        
+                        <div class="flex-grow flex flex-col justify-center items-center w-full min-h-0">
+                            <p class="text-[10px] sm:text-xs font-bold text-gray-400 mb-0.5">基本の文（現在形）</p>
+                            <h2 id="t-base-sentence" class="text-xl sm:text-2xl font-black text-slate-800 text-center px-1 break-words leading-tight">I play tennis.</h2>
+                            <p id="t-base-translation" class="text-xs sm:text-sm font-bold text-gray-500 mt-1 mb-3">私はテニスをする</p>
+                            
+                            <div class="w-full bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl p-2 text-center mt-1">
+                                <p id="t-hint-text" class="text-sm sm:text-base font-black text-slate-700 mb-2 underline decoration-wavy decoration-slate-300 underline-offset-2">過去形にしよう！</p>
+                                <div class="flex justify-center gap-1.5 text-[10px] sm:text-xs font-bold text-slate-600">
+                                    <span class="bg-white px-1.5 py-0.5 rounded shadow-sm border border-slate-200">1.肯定文</span>
+                                    <span class="bg-white px-1.5 py-0.5 rounded shadow-sm border border-slate-200">2.疑問文</span>
+                                    <span class="bg-white px-1.5 py-0.5 rounded shadow-sm border border-slate-200">3.否定文</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 text-slate-500 font-bold bg-slate-100 px-3 py-1.5 rounded-full mt-auto text-xs shrink-0">👆 タップして答えを見る</div>
+                    </div>
+
+                    <!-- BACK -->
+                    <div class="absolute w-full h-full backface-hidden rounded-2xl flex flex-col items-center p-2.5 rotate-y-180 transition-colors shadow-sm overflow-hidden" id="t-back-side">
+                         <div class="w-full flex justify-between items-start mb-0.5 shrink-0">
+                            <div class="w-10"></div>
+                            <span id="t-counter-back" class="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200 mt-0.5 shadow-sm">1 / X</span>
+                            <button class="t-star-btn p-1 text-gray-300 transition-transform hover:scale-110 rounded-full">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                            </button>
+                        </div>
+
+                        <!-- 縦の余白を極限まで削ったレイアウト -->
+                        <div class="flex-grow w-full flex flex-col justify-start gap-1.5 overflow-y-auto custom-scrollbar pr-1 pb-1">
+                            <!-- 肯定文 -->
+                            <div class="w-full rounded-lg p-2.5 flex flex-col shadow-sm border-2 relative mt-2" id="t-target-block">
+                                <span class="absolute -top-2 left-2 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full" id="t-target-badge">肯定文</span>
+                                <div class="flex justify-between items-center">
+                                    <p id="t-target-back" class="text-sm sm:text-base font-black break-words leading-tight">I played tennis.</p>
+                                    <button class="t-speaker-sub shrink-0 p-1.5 rounded-full shadow-sm active:scale-95" id="t-target-btn" data-target="t-target-back">🔊</button>
+                                </div>
+                                <p id="t-target-translation" class="text-[10px] sm:text-xs font-bold text-gray-600 mt-0.5 opacity-80">私はテニスをした</p>
+                            </div>
+                            <!-- 疑問文 -->
+                            <div class="w-full bg-teal-50 border-teal-200 rounded-lg p-2 flex justify-between items-center shadow-sm border-2 relative mt-1.5">
+                                <span class="absolute -top-2 left-2 bg-teal-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">疑問文</span>
+                                <div class="flex-grow pr-1 mt-0.5"><p id="t-question-back" class="text-[13px] sm:text-sm font-bold text-teal-900 break-words leading-tight">Did I play tennis?</p></div>
+                                <button class="t-speaker-sub shrink-0 p-1.5 bg-teal-200 text-teal-700 rounded-full shadow-sm active:scale-95" data-target="t-question-back">🔊</button>
+                            </div>
+                            <!-- 否定文 -->
+                            <div class="w-full bg-rose-50 border-rose-200 rounded-lg p-2 flex justify-between items-center shadow-sm border-2 relative mt-1.5">
+                                <span class="absolute -top-2 left-2 bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">否定文</span>
+                                <div class="flex-grow pr-1 mt-0.5"><p id="t-negative-back" class="text-[13px] sm:text-sm font-bold text-rose-900 break-words leading-tight">I did not play tennis.</p></div>
+                                <button class="t-speaker-sub shrink-0 p-1.5 bg-rose-200 text-rose-700 rounded-full shadow-sm active:scale-95" data-target="t-negative-back">🔊</button>
+                            </div>
+                        </div>
+                        
+                        <div class="w-full flex justify-center pt-1 shrink-0 mt-1">
+                            <a id="t-search-link" href="#" target="_blank" class="flex items-center gap-1 text-[11px] sm:text-xs text-white font-bold py-1.5 px-4 rounded-full border-b-2 shadow-sm transition-all active:translate-y-0.5 active:border-b-0">🔍 英文イラストを検索</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mt-auto mb-3 shrink-0">
+                <button id="t-prev-btn" class="btn-push flex-1 bg-slate-700 border-b-4 border-slate-900 text-white font-black py-2.5 rounded-xl shadow-sm hover:bg-slate-600 text-sm">◀ もどる</button>
+                <button id="t-shuffle-btn" class="btn-push flex-none bg-amber-500 border-b-4 border-amber-700 text-white font-black py-2.5 px-4 rounded-xl shadow-sm hover:bg-amber-400">🔀</button>
+                <button id="t-next-btn" class="btn-push flex-1 bg-slate-700 border-b-4 border-slate-900 text-white font-black py-2.5 rounded-xl shadow-sm hover:bg-slate-600 text-sm">すすむ ▶</button>
+            </div>
+            
+            <div class="w-full bg-white rounded-full h-3 overflow-hidden shadow-inner border border-slate-200 p-0.5 shrink-0">
+                <div id="t-progress-bar" class="bg-gradient-to-r from-slate-400 to-slate-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const globalToast = document.getElementById('toast');
+        const globalToastMsg = document.getElementById('toast-message');
+
+        function showToast(message) {
+            globalToastMsg.textContent = message;
+            globalToast.classList.remove('hidden', 'toast-anim');
+            void globalToast.offsetWidth;
+            globalToast.classList.add('toast-anim');
+            setTimeout(() => globalToast.classList.add('hidden'), 2500);
+        }
+
+        function speakGlobal(text, lang = 'en-US') {
+            if (!window.speechSynthesis) return showToast("お使いのブラウザは音声に非対応です");
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = lang;
+            const voices = window.speechSynthesis.getVoices();
+            if(voices.length > 0) {
+                const v = voices.find(v => v.lang === lang || v.lang.startsWith(lang.split('-')[0]));
+                if (v) u.voice = v;
+            }
+            window.speechSynthesis.speak(u);
+        }
+        if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+        function confettiAnim() {
+            const colors = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6'];
+            for (let i = 0; i < 25; i++) {
+                const c = document.createElement('div');
+                c.style.position = 'fixed';
+                c.style.width = Math.random() * 6 + 4 + 'px';
+                c.style.height = Math.random() * 6 + 4 + 'px';
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                c.style.left = '50%'; c.style.top = '50%';
+                c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                c.style.pointerEvents = 'none'; c.style.zIndex = '9999';
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = 5 + Math.random() * 12;
+                const tx = Math.cos(angle) * velocity * 15;
+                const ty = Math.sin(angle) * velocity * 15 - 80;
+                c.animate([
+                    { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0) rotate(${Math.random()*720}deg)`, opacity: 0 }
+                ], { duration: 800 + Math.random() * 800, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'forwards' });
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 1600);
+            }
+        }
+
+        // =====================================
+        // DATA: カタカナ英語 100件
+        // =====================================
+        const rawKataData = [
+            ["The design is simple.", "デザイン・シンプル", "そのデザインはシンプルだ"], ["The idea is fantastic.", "アイデア・ファンタスティック", "そのアイデアはすばらしい"],
+            ["The rule is basic.", "ルール・ベーシック", "そのルールは基本だ"], ["The error is minor.", "エラー・マイナー", "そのエラーはささいなものだ"],
+            ["The event is popular.", "イベント・ポピュラー", "そのイベントは人気がある"], ["The office is open.", "オフィス・オープン", "オフィスは開いている"],
+            ["The lesson is free.", "レッスン・フリー", "そのレッスンは無料だ"], ["The kid is smart.", "キッズ・スマート", "その子供は賢い"],
+            ["The nurse is professional.", "ナース・プロフェッショナル", "その看護師はプロだ"], ["The service is quick.", "サービス・クイック", "そのサービスは素早い"],
+            ["The machine is heavy.", "マシン・ヘビー", "その機械は重い"], ["The combination is perfect.", "コンビネーション・パーフェクト", "その組み合わせは完璧だ"],
+            ["The area is safe.", "エリア・セーフ", "そのエリアは安全だ"], ["The form is blank.", "フォーム・ブランク", "その用紙は白紙だ"],
+            ["The glass is smooth.", "ガラス・スムーズ", "そのガラスは滑らかだ"], ["The concept is clear.", "コンセプト・クリア", "その概念は明確だ"],
+            ["The computer is portable.", "コンピューター・ポータブル", "そのコンピューターは持ち運びできる"], ["The communication is global.", "コミュニケーション・グローバル", "そのコミュニケーションは世界的だ"],
+            ["The partner is single.", "パートナー・シングル", "そのパートナーは独身だ"], ["The zone is private.", "ゾーン・プライベート", "その区域は私的だ"],
+            ["The ghost is crazy.", "ゴースト・クレイジー", "その幽霊はおかしい"], ["The stage is flat.", "ステージ・フラット", "その舞台は平らだ"],
+            ["The menu is regular.", "メニュー・レギュラー", "そのメニューは通常のものだ"], ["The costume is wild.", "コスチューム・ワイルド", "その衣装はワイルドだ"],
+            ["The item is special.", "アイテム・スペシャル", "そのアイテムは特別だ"], ["The project is commercial.", "プロジェクト・コマーシャル", "そのプロジェクトは商業的だ"],
+            ["The quiz is short.", "クイズ・ショート", "そのクイズは短い"], ["The color is fresh.", "カラー・フレッシュ", "その色は新鮮だ"],
+            ["I am a volunteer.", "ボランティア", "私はボランティアだ"], ["He is a leader.", "リーダー", "彼はリーダーだ"],
+            ["She is an expert.", "エキスパート", "彼女はエキスパートだ"], ["You are a professional.", "プロフェッショナル", "あなたはプロだ"],
+            ["He is an engineer.", "エンジニア", "彼はエンジニアだ"], ["She is an artist.", "アーティスト", "彼女はアーティストだ"],
+            ["He is a director.", "ディレクター", "彼はディレクターだ"], ["I am an athlete.", "アスリート", "私はアスリートだ"],
+            ["He is a fan.", "ファン", "彼はファンだ"], ["She is a coach.", "コーチ", "彼女はコーチだ"],
+            ["He is a rival.", "ライバル", "彼はライバルだ"], ["I am a host.", "ホスト", "私はホストだ"],
+            ["They are staff.", "スタッフ", "彼らはスタッフだ"], ["You are a partner.", "パートナー", "あなたはパートナーだ"],
+            ["This is a center.", "センター", "ここはセンターだ"], ["That is a hall.", "ホール", "あれはホールだ"],
+            ["It is an apartment.", "アパート", "それはアパートだ"], ["That is a theater.", "シアター", "あれはシアターだ"],
+            ["It is a studio.", "スタジオ", "それはスタジオだ"], ["This is a stadium.", "スタジアム", "ここはスタジアムだ"],
+            ["That is a tower.", "タワー", "あれはタワーだ"], ["It is a corner.", "コーナー", "それはコーナーだ"],
+            ["This is an entrance.", "エントランス", "ここはエントランスだ"], ["That is a gym.", "ジム", "あれはジムだ"],
+            ["It is a plant.", "プラント", "それはプラントだ"], ["This is a report.", "レポート", "これはレポートだ"],
+            ["That is a message.", "メッセージ", "あれはメッセージだ"], ["It is a system.", "システム", "それはシステムだ"],
+            ["This is a program.", "プログラム", "これはプログラムだ"], ["That is a tool.", "ツール", "あれはツールだ"],
+            ["It is an engine.", "エンジン", "それはエンジンだ"], ["This is a license.", "ライセンス", "これはライセンスだ"],
+            ["That is a key.", "キー", "あれはキーだ"], ["It is a brush.", "ブラシ", "それはブラシだ"],
+            ["This is a sheet.", "シーツ", "これはシーツだ"], ["That is a label.", "ラベル", "あれはラベルだ"],
+            ["It is a frame.", "フレーム", "それはフレームだ"], ["This is a ring.", "リング", "これはリングだ"],
+            ["This is a festival.", "フェスティバル", "これはお祭りだ"], ["That is a season.", "シーズン", "あれは季節だ"],
+            ["It is a concert.", "コンサート", "それはコンサートだ"], ["This is a contest.", "コンテスト", "これはコンテストだ"],
+            ["That is a chance.", "チャンス", "あれはチャンスだ"], ["It is a mystery.", "ミステリー", "それはミステリーだ"],
+            ["This is an accident.", "アクシデント", "これは事故だ"], ["That is a crime.", "クライム", "あれは犯罪だ"],
+            ["It is a goal.", "ゴール", "それはゴールだ"], ["This is a dream.", "ドリーム", "これは夢だ"],
+            ["That is a success.", "サクセス", "あれは成功だ"], ["It is a risk.", "リスク", "それはリスクだ"],
+            ["This is reality.", "リアリティ", "これが現実だ"], ["That is a topic.", "トピック", "あれはトピックだ"],
+            ["It is evidence.", "エビデンス", "それは証拠だ"], ["This is culture.", "カルチャー", "これは文化だ"],
+            ["That is a trend.", "トレンド", "あれはトレンドだ"], ["This is a snack.", "スナック", "これはスナックだ"],
+            ["That is a dessert.", "デザート", "あれはデザートだ"], ["It is a recipe.", "レシピ", "それはレシピだ"],
+            ["This is a diet.", "ダイエット", "これはダイエットだ"], ["It is plastic.", "プラスチック", "それはプラスチックだ"],
+            ["This is silk.", "シルク", "これはシルクだ"], ["That is cotton.", "コットン", "あれはコットンだ"],
+            ["It is leather.", "レザー", "それはレザーだ"], ["It is normal.", "ノーマル", "それは普通だ"],
+            ["This is basic.", "ベーシック", "これは基本だ"], ["That is fantastic.", "ファンタスティック", "あれは素晴らしい"],
+            ["It is crazy.", "クレイジー", "それはおかしい"], ["This is private.", "プライベート", "これは私的だ"],
+            ["That is safe.", "セーフ", "あれは安全だ"], ["It is wild.", "ワイルド", "それは野生だ"],
+            ["This is cute.", "キュート", "これはかわいい"], ["That is blank.", "ブランク", "あれは白紙だ"]
+        ];
+        const kataData = rawKataData.map((d, i) => ({ id: `k${i}`, s: d[0], k: d[1], m: d[2] }));
+
+        // =====================================
+        // APP 1: カタカナ英語クラス
+        // =====================================
+        class KatakanaApp {
+            constructor() {
+                this.deck = [...kataData];
+                this.idx = 0;
+                this.mode = 'all';
+                this.weak = [];
+                this.flipped = false;
+                this.answered = false;
+
+                this.els = {
+                    container: document.getElementById('k-flashcard-container'), card: document.getElementById('k-flashcard'),
+                    word: document.getElementById('k-word-front'), kata: document.getElementById('k-katakana-back'),
+                    meaning: document.getElementById('k-meaning-back'), input: document.getElementById('k-practice-input'),
+                    search: document.getElementById('k-search-link'), prev: document.getElementById('k-prev-btn'),
+                    next: document.getElementById('k-next-btn'), shuffle: document.getElementById('k-shuffle-btn'),
+                    cf: document.getElementById('k-counter-front'), cb: document.getElementById('k-counter-back'),
+                    prog: document.getElementById('k-progress-bar'), mall: document.getElementById('k-mode-all'),
+                    mwk: document.getElementById('k-mode-weak'), wc: document.getElementById('k-weak-count'),
+                    stars: document.querySelectorAll('.k-star-btn'), speakers: document.querySelectorAll('.k-speaker-btn')
+                };
+
+                this.load();
+                this.bindEvents();
+                this.updateUI();
+            }
+
+            load() {
+                try {
+                    const w = localStorage.getItem('app_kata_weak'); if(w) this.weak = JSON.parse(w);
+                    const s = JSON.parse(localStorage.getItem('app_kata_state'));
+                    if(s) {
+                        this.mode = s.mode || 'all';
+                        if(this.mode === 'weak') this.deck = kataData.filter(i => this.weak.includes(i.id));
+                        this.idx = s.idx || 0;
+                        if(this.idx >= this.deck.length) this.idx = 0;
+                    }
+                } catch(e){}
+                if(this.deck.length === 0) { this.mode = 'all'; this.deck = [...kataData]; }
+            }
+
+            save() {
+                localStorage.setItem('app_kata_state', JSON.stringify({ mode: this.mode, idx: this.idx }));
+                localStorage.setItem('app_kata_weak', JSON.stringify(this.weak));
+            }
+
+            updateUI(forceFront = false) {
+                if(this.deck.length === 0) return;
+                const c = this.deck[this.idx];
+                this.els.word.textContent = c.s;
+                this.els.kata.textContent = c.k;
+                this.els.meaning.textContent = c.m;
+                
+                const count = `${this.idx + 1} / ${this.deck.length}`;
+                this.els.cf.textContent = count; this.els.cb.textContent = count;
+                this.els.prog.style.width = `${((this.idx + 1)/this.deck.length)*100}%`;
+                this.els.search.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(c.s + ' イラスト')}`;
+
+                this.answered = false;
+                this.els.input.value = '';
+                this.els.input.className = "w-full bg-white border-2 border-cyan-200 rounded-xl px-3 py-1.5 text-center text-indigo-800 font-bold text-base placeholder-cyan-300 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-100 transition-all";
+
+                const isWk = this.weak.includes(c.id);
+                this.els.stars.forEach(btn => {
+                    const svg = btn.querySelector('svg');
+                    if(isWk) { btn.classList.add('text-yellow-500'); btn.classList.remove('text-gray-300'); svg.setAttribute('fill','currentColor'); }
+                    else { btn.classList.remove('text-yellow-500'); btn.classList.add('text-gray-300'); svg.setAttribute('fill','none'); }
+                });
+
+                this.els.wc.textContent = this.weak.length;
+                if(this.mode === 'all') {
+                    this.els.mall.className = "px-3 py-1 rounded-md bg-white shadow-sm text-xs font-bold text-indigo-700 transition-all border-b-2 border-indigo-200";
+                    this.els.mwk.className = "px-3 py-1 rounded-md text-indigo-500 text-xs font-bold transition-all hover:text-indigo-700";
+                } else {
+                    this.els.mwk.className = "px-3 py-1 rounded-md bg-white shadow-sm text-xs font-bold text-indigo-700 transition-all border-b-2 border-indigo-200";
+                    this.els.mall.className = "px-3 py-1 rounded-md text-indigo-500 text-xs font-bold transition-all hover:text-indigo-700";
+                }
+
+                if(forceFront && this.flipped) {
+                    this.els.card.classList.remove('flip-transition', 'rotate-y-180');
+                    this.flipped = false;
+                    void this.els.card.offsetWidth;
+                    this.els.card.classList.add('flip-transition');
+                }
+                this.save();
+            }
+
+            bindEvents() {
+                this.els.container.addEventListener('click', () => {
+                    if(this.deck.length === 0) return;
+                    this.flipped = !this.flipped;
+                    this.flipped ? this.els.card.classList.add('rotate-y-180') : this.els.card.classList.remove('rotate-y-180');
+                });
+
+                this.els.next.addEventListener('click', () => { if(this.deck.length) { this.idx = (this.idx + 1)%this.deck.length; this.updateUI(true); } });
+                this.els.prev.addEventListener('click', () => { if(this.deck.length) { this.idx = (this.idx - 1 + this.deck.length)%this.deck.length; this.updateUI(true); } });
+                this.els.shuffle.addEventListener('click', () => {
+                    if(this.deck.length <= 1) return;
+                    for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]]; }
+                    this.idx = 0;
+                    this.els.card.style.transform = this.flipped ? 'rotateY(180deg) scale(0.95)' : 'scale(0.95)';
+                    setTimeout(() => { this.els.card.style.transform = this.flipped ? 'rotateY(180deg)' : ''; this.updateUI(true); }, 150);
+                });
+
+                this.els.mall.addEventListener('click', () => {
+                    if(this.mode === 'all') return;
+                    this.mode = 'all'; this.deck = [...kataData]; this.idx = 0; this.updateUI(true);
+                });
+                this.els.mwk.addEventListener('click', () => {
+                    if(this.mode === 'weak') return;
+                    if(this.weak.length === 0) return showToast("苦手な問題がありません");
+                    this.mode = 'weak'; this.deck = kataData.filter(i => this.weak.includes(i.id)); this.idx = 0; this.updateUI(true);
+                });
+
+                this.els.stars.forEach(btn => btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = this.deck[this.idx].id;
+                    const wi = this.weak.indexOf(id);
+                    if(wi > -1) { this.weak.splice(wi, 1); showToast("苦手を解除しました"); }
+                    else { this.weak.push(id); showToast("苦手に追加しました"); }
+                    this.updateUI(false);
+                }));
+
+                this.els.speakers.forEach(btn => btn.addEventListener('click', (e) => {
+                    e.stopPropagation(); speakGlobal(this.deck[this.idx].s);
+                }));
+
+                this.els.input.addEventListener('click', e => e.stopPropagation());
+                this.els.input.addEventListener('keydown', e => { if(e.key==='Enter') e.preventDefault(); });
+                this.els.input.addEventListener('input', e => {
+                    const val = e.target.value.trim().toLowerCase();
+                    const target = this.deck[this.idx].s.toLowerCase().replace(/[.,]/g,''); 
+                    const valClean = val.replace(/[.,]/g,'');
+                    if(valClean !== '' && valClean === target) {
+                        e.target.className = "w-full bg-green-100 border-2 border-green-500 rounded-xl px-3 py-1.5 text-center text-green-700 font-black text-base animate-success focus:outline-none";
+                        if(!this.answered) { this.answered = true; confettiAnim(); showToast("大正解！🎉"); }
+                    } else {
+                        e.target.className = "w-full bg-white border-2 border-cyan-200 rounded-xl px-3 py-1.5 text-center text-indigo-800 font-bold text-base focus:border-green-400 focus:ring-2 focus:outline-none";
+                        this.answered = false;
+                    }
+                });
+                this.els.search.addEventListener('click', e => e.stopPropagation());
+            }
+
+            handleKey(e) {
+                if(document.activeElement === this.els.input) return;
+                if(e.key === 'ArrowRight') this.els.next.click();
+                if(e.key === 'ArrowLeft') this.els.prev.click();
+                if(e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.els.container.click(); }
+            }
+        }
+
+        // =====================================
+        // DATA: 時制マスターの動的データ生成 (100件ベース)
+        // =====================================
+        const tenseData = {
+            past: { hint: "過去形にしよう！", items: [] },
+            future: { hint: "【will】を使って未来形に！", items: [] },
+            perfect: { hint: "【have/has ＋ 過去分詞】で！", items: [] },
+            modal: { hint: "助動詞を使って作ろう！", items: [] }
+        };
+
+        const modals = ['can', 'must', 'should', 'may'];
+        
+        rawKataData.forEach((d, index) => {
+            let b = d[0].replace(/\.$/, ""); 
+            let match = b.match(/^(.*?)\s(is|am|are)\s(.*)$/i);
+            
+            if(match) {
+                let sub = match[1];
+                let v = match[2].toLowerCase();
+                let comp = match[3];
+                let subCap = sub.charAt(0).toUpperCase() + sub.slice(1);
+                let subLower = sub.toLowerCase();
+                let isI = subLower === "i";
+                let j = d[2];
+                let baseId = `b${index}`;
+
+                // 過去形
+                let pastV = (v === "is" || v === "am") ? "was" : "were";
+                let PastV = pastV.charAt(0).toUpperCase() + pastV.slice(1);
+                let tjPast = j.endsWith('だ') ? j.slice(0, -1) + 'だった' :
+                             j.endsWith('いる') ? j.slice(0, -2) + 'いた' :
+                             j.endsWith('ある') ? j.slice(0, -2) + 'あった' : j + ' (過去)';
+                tenseData.past.items.push({
+                    id: `p_${baseId}`, b: d[0], j: j,
+                    t: `${subCap} ${pastV} ${comp}.`, tj: tjPast,
+                    q: `${PastV} ${isI ? "I" : subLower} ${comp}?`,
+                    n: `${subCap} ${pastV} not ${comp}.`
+                });
+
+                // 未来形
+                let tjFut = j.endsWith('だ') ? j.slice(0, -1) + 'だろう' :
+                            j.endsWith('いる') ? j + 'だろう' :
+                            j.endsWith('ある') ? j + 'だろう' : j + ' (未来)';
+                tenseData.future.items.push({
+                    id: `f_${baseId}`, b: d[0], j: j,
+                    t: `${subCap} will be ${comp}.`, tj: tjFut,
+                    q: `Will ${isI ? "I" : subLower} be ${comp}?`,
+                    n: `${subCap} will not be ${comp}.`
+                });
+
+                // 完了形
+                let perfV = (v === "am" || v === "are") ? "have" : "has";
+                let PerfV = perfV.charAt(0).toUpperCase() + perfV.slice(1);
+                tenseData.perfect.items.push({
+                    id: `pe_${baseId}`, b: d[0], j: j,
+                    t: `${subCap} ${perfV} been ${comp}.`, tj: 'ずっと' + j,
+                    q: `${PerfV} ${isI ? "I" : subLower} been ${comp}?`,
+                    n: `${subCap} ${perfV} not been ${comp}.`
+                });
+
+                // 助動詞
+                let m = modals[index % modals.length];
+                let M = m.charAt(0).toUpperCase() + m.slice(1);
+                let tjMod = j;
+                if(m==='can') tjMod = j.endsWith('だ') ? j.slice(0, -1) + 'になり得る' : j + ' (可能性)';
+                else if(m==='must') tjMod = j.endsWith('だ') ? j.slice(0, -1) + 'に違いない' : j + ' (違いない)';
+                else if(m==='should') tjMod = j.endsWith('だ') ? j.slice(0, -1) + 'であるはずだ' : j + ' (はずだ)';
+                else if(m==='may') tjMod = j.endsWith('だ') ? j.slice(0, -1) + 'かもしれない' : j + ' (かもしれない)';
+
+                tenseData.modal.items.push({
+                    id: `m_${baseId}`,
+                    hint: `【${m}】を使って作ろう！`,
+                    b: d[0], j: j,
+                    t: `${subCap} ${m} be ${comp}.`, tj: tjMod,
+                    q: `${M} ${isI ? "I" : subLower} be ${comp}?`,
+                    n: `${subCap} ${m} not be ${comp}.`
+                });
+            }
+        });
+
+        const tThemes = {
+            past: { br:'border-blue-400', bg:'bg-blue-50', tbBg:'bg-blue-100', tbBr:'border-blue-300', bdg:'bg-blue-500', txt:'text-blue-900', btn:'bg-blue-200 text-blue-700', src:'bg-blue-600 border-blue-800' },
+            future: { br:'border-green-400', bg:'bg-green-50', tbBg:'bg-green-100', tbBr:'border-green-300', bdg:'bg-green-500', txt:'text-green-900', btn:'bg-green-200 text-green-700', src:'bg-green-600 border-green-800' },
+            perfect: { br:'border-purple-400', bg:'bg-purple-50', tbBg:'bg-purple-100', tbBr:'border-purple-300', bdg:'bg-purple-500', txt:'text-purple-900', btn:'bg-purple-200 text-purple-700', src:'bg-purple-600 border-purple-800' },
+            modal: { br:'border-amber-400', bg:'bg-amber-50', tbBg:'bg-amber-100', tbBr:'border-amber-300', bdg:'bg-amber-500', txt:'text-amber-900', btn:'bg-amber-200 text-amber-700', src:'bg-amber-600 border-amber-800' }
+        };
+
+        // =====================================
+        // APP 2: 時制マスタークラス
+        // =====================================
+        class TenseApp {
+            constructor() {
+                this.tense = 'past';
+                this.mode = 'all';
+                this.deck = [];
+                this.idx = 0;
+                this.weak = [];
+                this.flipped = false;
+
+                this.els = {
+                    container: document.getElementById('t-flashcard-container'), card: document.getElementById('t-flashcard'),
+                    bs: document.getElementById('t-base-sentence'), bt: document.getElementById('t-base-translation'), ht: document.getElementById('t-hint-text'),
+                    tb: document.getElementById('t-target-block'), bdg: document.getElementById('t-target-badge'),
+                    tbk: document.getElementById('t-target-back'), tt: document.getElementById('t-target-translation'), tbtn: document.getElementById('t-target-btn'),
+                    qb: document.getElementById('t-question-back'), nb: document.getElementById('t-negative-back'),
+                    prev: document.getElementById('t-prev-btn'), next: document.getElementById('t-next-btn'), shuffle: document.getElementById('t-shuffle-btn'),
+                    cf: document.getElementById('t-counter-front'), cb: document.getElementById('t-counter-back'), prog: document.getElementById('t-progress-bar'),
+                    tabs: document.querySelectorAll('.t-tab'), mall: document.getElementById('t-mode-all'), mwk: document.getElementById('t-mode-weak'),
+                    wc: document.getElementById('t-weak-count'), stars: document.querySelectorAll('.t-star-btn'), src: document.getElementById('t-search-link'),
+                    spmain: document.querySelector('.t-speaker-main'), spsubs: document.querySelectorAll('.t-speaker-sub'),
+                    bSide: document.getElementById('t-back-side')
+                };
+
+                this.load();
+                this.buildDeck();
+                this.bindEvents();
+            }
+
+            load() {
+                try {
+                    const w = localStorage.getItem('app_tense_weak'); if(w) this.weak = JSON.parse(w);
+                    const s = JSON.parse(localStorage.getItem('app_tense_state'));
+                    if(s) { this.tense = s.tense || 'past'; this.mode = s.mode || 'all'; this.idx = s.idx || 0; }
+                } catch(e){}
+            }
+            save() {
+                localStorage.setItem('app_tense_state', JSON.stringify({ tense: this.tense, mode: this.mode, idx: this.idx }));
+                localStorage.setItem('app_tense_weak', JSON.stringify(this.weak));
+            }
+
+            buildDeck() {
+                const all = tenseData[this.tense].items;
+                if(this.mode === 'weak') {
+                    this.deck = all.filter(i => this.weak.includes(i.id));
+                    if(this.deck.length === 0) { showToast("この時制の苦手問題はありません"); this.mode = 'all'; this.deck = [...all]; }
+                } else this.deck = [...all];
+                if(this.idx >= this.deck.length) this.idx = 0;
+                this.updateUI();
+            }
+
+            applyTheme() {
+                const tm = tThemes[this.tense];
+                this.els.tabs.forEach(t => {
+                    if(t.dataset.tense === this.tense) t.className = `t-tab shrink-0 px-3 py-1 rounded-lg font-bold text-xs shadow-sm transition-all border-transparent text-white ${tm.src}`;
+                    else t.className = `t-tab shrink-0 px-3 py-1 rounded-lg font-bold text-xs shadow-sm transition-all border border-slate-200 bg-white text-slate-600 hover:bg-slate-50`;
+                });
+                this.els.card.className = `w-full h-full absolute transform-style-3d flip-transition card-shadow rounded-2xl bg-white border-4 ${tm.br}`;
+                this.els.bSide.className = `absolute w-full h-full backface-hidden rounded-2xl flex flex-col items-center p-2.5 rotate-y-180 transition-colors shadow-sm overflow-hidden ${tm.bg}`;
+                this.els.tb.className = `w-full rounded-lg p-2.5 flex flex-col shadow-sm border-2 relative mt-2 ${tm.tbBg} ${tm.tbBr}`;
+                this.els.bdg.className = `absolute -top-2 left-2 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full ${tm.bdg}`;
+                this.els.tbk.className = `text-sm sm:text-base font-black break-words leading-tight ${tm.txt}`;
+                this.els.tbtn.className = `t-speaker-sub shrink-0 p-1.5 rounded-full shadow-sm active:scale-95 ${tm.btn}`;
+                this.els.src.className = `flex items-center gap-1 text-[11px] sm:text-xs text-white font-bold py-1.5 px-4 rounded-full border-b-2 shadow-sm transition-all active:translate-y-0.5 active:border-b-0 ${tm.src}`;
+            }
+
+            updateUI(forceFront = false) {
+                this.applyTheme();
+                if(this.deck.length === 0) return;
+                const c = this.deck[this.idx];
+                this.els.bs.textContent = c.b; 
+                this.els.bt.textContent = c.j;
+                this.els.ht.textContent = c.hint || tenseData[this.tense].hint;
+                this.els.tbk.textContent = c.t; 
+                this.els.tt.textContent = c.tj;
+                this.els.qb.textContent = c.q; 
+                this.els.nb.textContent = c.n;
+                
+                const count = `${this.idx + 1} / ${this.deck.length}`;
+                this.els.cf.textContent = count; this.els.cb.textContent = count;
+                this.els.prog.style.width = `${((this.idx + 1)/this.deck.length)*100}%`;
+                this.els.src.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(c.t + ' イラスト')}`;
+
+                this.els.wc.textContent = this.weak.length;
+                const isWk = this.weak.includes(c.id);
+                this.els.stars.forEach(btn => {
+                    const svg = btn.querySelector('svg');
+                    if(isWk) { btn.classList.add('text-amber-400'); btn.classList.remove('text-gray-300'); svg.setAttribute('fill','currentColor'); }
+                    else { btn.classList.remove('text-amber-400'); btn.classList.add('text-gray-300'); svg.setAttribute('fill','none'); }
+                });
+
+                if(this.mode === 'all') {
+                    this.els.mall.className = "px-3 py-1 rounded-md bg-white shadow-sm text-xs font-bold text-slate-700 transition-all border-b-2 border-slate-300";
+                    this.els.mwk.className = "px-3 py-1 rounded-md text-slate-500 text-xs font-bold transition-all hover:text-slate-700";
+                } else {
+                    this.els.mwk.className = "px-3 py-1 rounded-md bg-white shadow-sm text-xs font-bold text-slate-700 transition-all border-b-2 border-slate-300";
+                    this.els.mall.className = "px-3 py-1 rounded-md text-slate-500 text-xs font-bold transition-all hover:text-slate-700";
+                }
+
+                if(forceFront && this.flipped) {
+                    this.els.card.classList.remove('flip-transition', 'rotate-y-180');
+                    this.flipped = false;
+                    void this.els.card.offsetWidth;
+                    this.els.card.classList.add('flip-transition');
+                }
+                this.save();
+            }
+
+            bindEvents() {
+                this.els.container.addEventListener('click', () => {
+                    if(this.deck.length === 0) return;
+                    this.flipped = !this.flipped;
+                    this.flipped ? this.els.card.classList.add('rotate-y-180') : this.els.card.classList.remove('rotate-y-180');
+                });
+                this.els.tabs.forEach(t => t.addEventListener('click', (e) => {
+                    const sel = e.target.dataset.tense;
+                    if(this.tense !== sel) { this.tense = sel; this.idx = 0; this.buildDeck(); this.updateUI(true); }
+                }));
+                this.els.next.addEventListener('click', () => { if(this.deck.length) { this.idx = (this.idx + 1)%this.deck.length; this.updateUI(true); } });
+                this.els.prev.addEventListener('click', () => { if(this.deck.length) { this.idx = (this.idx - 1 + this.deck.length)%this.deck.length; this.updateUI(true); } });
+                this.els.shuffle.addEventListener('click', () => {
+                    if(this.deck.length <= 1) return;
+                    for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]]; }
+                    this.idx = 0;
+                    this.els.card.style.transform = this.flipped ? 'rotateY(180deg) scale(0.95)' : 'scale(0.95)';
+                    setTimeout(() => { this.els.card.style.transform = this.flipped ? 'rotateY(180deg)' : ''; this.updateUI(true); }, 150);
+                });
+                this.els.mall.addEventListener('click', () => { if(this.mode === 'all') return; this.mode = 'all'; this.idx = 0; this.buildDeck(); this.updateUI(true); });
+                this.els.mwk.addEventListener('click', () => {
+                    if(this.mode === 'weak') return;
+                    if(this.weak.length === 0) return showToast("苦手な問題がありません");
+                    this.mode = 'weak'; this.idx = 0; this.buildDeck(); this.updateUI(true);
+                });
+                this.els.stars.forEach(btn => btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = this.deck[this.idx].id;
+                    const wi = this.weak.indexOf(id);
+                    if(wi > -1) { this.weak.splice(wi, 1); showToast("苦手を解除しました"); }
+                    else { this.weak.push(id); showToast("苦手に追加しました"); }
+                    this.updateUI(false);
+                }));
+                this.els.spmain.addEventListener('click', (e) => { e.stopPropagation(); speakGlobal(this.deck[this.idx].b); });
+                this.els.spsubs.forEach(btn => btn.addEventListener('click', (e) => {
+                    e.stopPropagation(); speakGlobal(document.getElementById(btn.getAttribute('data-target')).textContent);
+                }));
+                this.els.src.addEventListener('click', e => e.stopPropagation());
+            }
+
+            handleKey(e) {
+                if(e.key === 'ArrowRight') this.els.next.click();
+                if(e.key === 'ArrowLeft') this.els.prev.click();
+                if(e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.els.container.click(); }
+            }
+        }
+
+        // =====================================
+        // GLOBAL INITIALIZATION
+        // =====================================
+        let appKata, appTense, currentApp = 'kata';
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            appKata = new KatakanaApp();
+            appTense = new TenseApp();
+
+            const btnKata = document.getElementById('nav-kata-btn');
+            const btnTense = document.getElementById('nav-tense-btn');
+            const viewKata = document.getElementById('kata-app-view');
+            const viewTense = document.getElementById('tense-app-view');
+
+            function switchTab(tab) {
+                currentApp = tab;
+                localStorage.setItem('app_global_tab', tab);
+                if(tab === 'kata') {<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>共通テスト模試 08　By Shojinottenglsh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .fade-in { animation: fadeIn 0.4s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .passage-text { font-size: 1.05rem; line-height: 1.7; margin-bottom: 1.25rem; color: #334155; text-align: justify; }
+    .passage-text.indent { text-indent: 1.5rem; }
+    input[type="radio"]:checked + span, input[type="checkbox"]:checked + span { font-weight: bold; }
+    .handwriting { font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 font-serif text-slate-800 min-h-screen flex flex-col">
+
+  <header class="bg-slate-900 shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <h1 class="text-xl md:text-2xl font-bold tracking-widest text-white mb-3">共通テスト模試 08　By Shojinottenglsh</h1>
+      <nav class="flex overflow-x-auto whitespace-nowrap gap-1 pb-1 scrollbar-hide font-sans text-sm">
+        <button id="nav1" onclick="switchTab(1)" class="px-4 py-2 rounded-t-lg bg-blue-600 text-white font-bold transition-all shadow-sm">第1問</button>
+        <button id="nav2" onclick="switchTab(2)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第2問</button>
+        <button id="nav3" onclick="switchTab(3)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第3問</button>
+        <button id="nav4" onclick="switchTab(4)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第4問</button>
+        <button id="nav5" onclick="switchTab(5)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第5問</button>
+        <button id="nav6" onclick="switchTab(6)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第6問</button>
+        <button id="nav7" onclick="switchTab(7)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第7問</button>
+        <button id="nav8" onclick="switchTab(8)" class="px-4 py-2 rounded-t-lg bg-slate-700 text-slate-300 hover:bg-slate-600 font-bold transition-all">第8問</button>
+        <button id="nav9" onclick="switchTab(9)" class="px-4 py-2 rounded-t-lg bg-emerald-700 text-emerald-100 hover:bg-emerald-600 font-bold transition-all ml-1 border-l border-slate-600">総合結果</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-6 fade-in">
+
+    <section id="tab1" class="tab-content block">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第1問</h2><span class="font-sans text-slate-500 font-bold">(配点 6)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You and your friends are deciding what to do at a local board game cafe this weekend. You are exchanging text messages.</p>
+          
+          <div class="space-y-4 font-sans text-sm bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="bg-white p-3 rounded-lg border shadow-sm">
+              <span class="font-bold text-blue-700">Emma:</span> I booked a table at "Dice & Slice" for Saturday at 2 PM! What game should we play first?
+            </div>
+            <div class="bg-white p-3 rounded-lg border shadow-sm">
+              <span class="font-bold text-green-700">Leo:</span> How about "Empire Builders"? It's highly rated, though it takes about 2 hours to play.
+            </div>
+            <div class="bg-white p-3 rounded-lg border shadow-sm">
+              <span class="font-bold text-purple-700">Zoe:</span> I heard that game is super complicated with a huge rulebook. I prefer something fast and funny, like "Crazy Kitchen". It's a quick card game.
+            </div>
+            <div class="bg-white p-3 rounded-lg border shadow-sm">
+              <span class="font-bold text-blue-700">Emma:</span> I agree with Zoe. Let's start with a light card game to warm up. We can order some pizza from the cafe menu while we play.
+            </div>
+            <div class="bg-white p-3 rounded-lg border shadow-sm">
+              <span class="font-bold text-green-700">Leo:</span> Sounds good. But I'm allergic to dairy, so I can't eat cheese. Can we get a pizza without it?
+            </div>
+            <div class="bg-blue-100 p-3 rounded-lg border border-blue-300 shadow-sm ml-8">
+              <span class="font-bold text-slate-800">You:</span> No problem. I'll call the cafe in advance to make sure they can make a cheese-free pizza for us. I also found a cool mystery game called "Lost Island." Let's try that after the card game!
+            </div>
+            <div class="bg-white p-3 rounded-lg border shadow-sm">
+              <span class="font-bold text-blue-700">Emma:</span> Perfect plan! See you all at the station at 1:45 PM.
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q1-1">
+            <p class="font-bold mb-3 text-lg">問1 Why doesn't Zoe want to play "Empire Builders"?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-1" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① Because she thinks the rules are too difficult.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-1" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② Because she dislikes the theme of empires.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-1" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ Because she wants to play a mystery game instead.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-1" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ Because she doesn't have two hours to spare.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q1-2">
+            <p class="font-bold mb-3 text-lg">問2 What kind of pizza will they order at the cafe?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-2" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① A pizza with extra cheese.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-2" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② A pizza with no cheese.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-2" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ A vegetarian pizza.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-2" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ A spicy seafood pizza.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q1-3">
+            <p class="font-bold mb-3 text-lg">問3 What must "You" do before Saturday?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-3" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① Buy the card game "Crazy Kitchen".</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-3" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② Meet Emma at the station earlier.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-3" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ Call the cafe to confirm the food order.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q1-3" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ Read the rulebook for "Lost Island".</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-4 flex justify-center"><button onclick="gradeSection(1)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-10 rounded-full shadow-lg transition-transform active:scale-95 text-lg">採点する</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab2" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第2問</h2><span class="font-sans text-slate-500 font-bold">(配点 12)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You are having trouble sleeping and are looking at an online store selling "SleepBuds Pro," a pair of noise-masking earphones. You read the product description and some customer reviews.</p>
+          
+          <div class="border-2 border-indigo-200 p-5 rounded-lg mb-6 bg-indigo-50">
+            <h3 class="text-xl font-bold text-indigo-900 mb-2">SleepBuds Pro - $59.99</h3>
+            <ul class="text-sm space-y-2 text-slate-800 font-sans list-disc pl-5">
+              <li><strong>Noise-Masking:</strong> Designed to block out annoying sounds like heavy snoring and traffic noise.</li>
+              <li><strong>Relaxing Audio:</strong> Plays pre-loaded soothing nature sounds (rain, ocean waves, forest breeze) to help you fall asleep faster.</li>
+              <li><strong>Comfortable Fit:</strong> Made with ultra-soft silicone, perfectly shaped for side-sleepers without causing ear pain.</li>
+              <li><strong>Personal Alarm:</strong> The built-in alarm rings gently in your ear, waking you up without disturbing your partner in the same bed.</li>
+            </ul>
+          </div>
+
+          <h4 class="font-bold text-lg mb-3 border-b pb-1">Customer Reviews</h4>
+          <div class="space-y-4 font-sans text-sm">
+            <div class="bg-white p-4 rounded-lg border shadow-sm">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-slate-800 text-base">User A</span><span class="text-yellow-500">★★★★☆</span>
+              </div>
+              <p class="text-slate-700">They are so comfortable! I sleep on my side and I don't even feel them in my ears. The rain sound helps me fall asleep instantly. However, the battery only lasts about 6 hours, so they sometimes die before I wake up in the morning.</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg border shadow-sm">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-slate-800 text-base">User B</span><span class="text-yellow-500">★★☆☆☆</span>
+              </div>
+              <p class="text-slate-700">I bought these to block my husband's loud snoring. They work reasonably well for the noise, but the silicone earpieces are actually too big for my small ears. They start to hurt physically after wearing them for just an hour. I will return them for a refund.</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg border shadow-sm">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-bold text-slate-800 text-base">User C</span><span class="text-yellow-500">★★★★★</span>
+              </div>
+              <p class="text-slate-700">The personal alarm function is a total game-changer! I have to wake up at 5 AM for work, and the gentle alarm in my ear wakes me up perfectly every time without bothering my roommate. They are absolutely worth the $60 investment.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q2-1">
+            <p class="font-bold mb-3 text-lg">問1 According to the product description, what is a feature of the SleepBuds Pro?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-1" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① They connect to your television wirelessly.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-1" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② They play your favorite music from your smartphone.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-1" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ They wake you up silently without waking others.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-1" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ They have a guaranteed 12-hour continuous battery life.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q2-2">
+            <p class="font-bold mb-3 text-lg">問2 What is a negative point mentioned by User A?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-2" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① The earphones are uncomfortable when sleeping on one's side.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-2" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② The sound of the rain is too loud and distracting.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-2" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ The battery power does not last throughout the entire night.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-2" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ The product is much too expensive for its quality.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q2-3">
+            <p class="font-bold mb-3 text-lg">問3 Why did User C give a 5-star rating?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-3" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Because the earphones completely blocked the roommate's snoring.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-3" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② Because the alarm woke them up without bothering their roommate.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-3" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Because they fit perfectly in very small ears.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-3" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Because they were purchased at a discounted price.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q2-4">
+            <p class="font-bold mb-3 text-lg">問4 Based on the reviews, what problem did User B experience?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-4" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Physical pain caused by the large size of the earpieces.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-4" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② The battery dying too quickly during the night.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-4" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ The nature sounds keeping her awake instead of relaxing her.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q2-4" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ The alarm failing to ring at the scheduled time.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-4 flex justify-center"><button onclick="gradeSection(2)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-10 rounded-full shadow-lg transition-transform active:scale-95 text-lg">採点する</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab3" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第3問</h2><span class="font-sans text-slate-500 font-bold">(配点 9)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You are reading a blog post written by a college student about a memorable weekend trip.</p>
+          
+          <h3 class="text-2xl font-bold text-center mb-4 mt-2">A Night Under the Stars</h3>
+          <p class="passage-text indent">Mark and I planned a camping trip to the mountains to watch a famous meteor shower. We drove for three hours and finally reached the campsite just as the sun was setting. I opened the trunk of the car to get the tent, but it was empty! I had completely forgotten to pack it. I felt incredibly guilty and apologized to Mark repeatedly.</p>
+          <p class="passage-text indent">"Don't worry," Mark laughed, seeing my panicked face. "We can just sleep in the car. It has flat back seats." Relieved, we folded down the seats, arranged our sleeping bags, and opened the large glass sunroof of the car.</p>
+          <p class="passage-text indent">Around midnight, we lay in our sleeping bags and looked up through the glass roof. The sky was pitch black and filled with thousands of bright stars. Suddenly, a huge shooting star streaked across the sky, leaving a glowing trail. Then another, and another. It was the most magical thing I had ever seen. Being inside the car actually kept us warm and safe from the cold mountain wind.</p>
+          <p class="passage-text indent">The next morning, we boiled water on our portable stove and drank hot coffee outside the car while watching the sunrise. I realized that even though I made a huge mistake with the tent, the trip turned out to be absolutely perfect.</p>
+
+          <!-- 4コマ風イラスト SVG -->
+          <div class="border p-4 rounded-xl bg-gray-50 mt-6 shadow-inner">
+            <svg viewBox="0 0 400 110" class="w-full h-auto font-sans">
+              <!-- A: トランクが空で焦る -->
+              <rect x="0" y="10" width="90" height="90" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" rx="4"/>
+              <text x="12" y="25" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">A</text>
+              <path d="M20 70 L70 70" stroke="#94a3b8" stroke-width="2"/> <!-- 地面 -->
+              <path d="M50 40 L50 70 M50 50 L65 40 M50 50 L65 60" stroke="#1e293b" stroke-width="2" fill="none"/> <!-- 人 -->
+              <circle cx="50" cy="30" r="8" fill="#fca5a5"/>
+              <path d="M55 20 Q65 10 75 20" fill="none" stroke="#ef4444" stroke-width="2"/> <!-- 汗/焦り -->
+              <rect x="20" y="45" width="20" height="25" fill="#94a3b8"/> <!-- 車のトランク -->
+              <path d="M20 45 L20 25 L40 25" stroke="#94a3b8" stroke-width="2" fill="none"/> <!-- トランクのドア開いてる -->
+              
+              <!-- B: 車の中から見上げる -->
+              <rect x="100" y="10" width="90" height="90" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" rx="4"/>
+              <text x="112" y="25" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">B</text>
+              <rect x="115" y="30" width="60" height="50" fill="#e2e8f0" rx="5"/> <!-- 車の断面 -->
+              <rect x="125" y="30" width="40" height="10" fill="#60a5fa"/> <!-- サンルーフ -->
+              <circle cx="135" cy="60" r="7" fill="#fca5a5"/> <circle cx="155" cy="60" r="7" fill="#fca5a5"/> <!-- 2人の顔 -->
+              <path d="M135 67 L135 80 M155 67 L155 80" stroke="#1e293b" stroke-width="2"/>
+              <path d="M135 60 L135 50 M155 60 L155 50" stroke="#1e293b" stroke-width="1" stroke-dasharray="2 2"/> <!-- 視線 -->
+              
+              <!-- C: 車の横でコーヒー -->
+              <rect x="200" y="10" width="90" height="90" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" rx="4"/>
+              <text x="212" y="25" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">C</text>
+              <path d="M210 70 L280 70" stroke="#94a3b8" stroke-width="2"/> <!-- 地面 -->
+              <rect x="210" y="45" width="30" height="25" fill="#94a3b8" rx="2"/> <!-- 車 -->
+              <circle cx="220" cy="70" r="5" fill="#334155"/> <circle cx="235" cy="70" r="5" fill="#334155"/>
+              <path d="M260 70 L260 45" stroke="#1e293b" stroke-width="2" fill="none"/> <!-- 人 -->
+              <circle cx="260" cy="35" r="7" fill="#fca5a5"/>
+              <path d="M260 45 L250 50" stroke="#1e293b" stroke-width="2"/> <!-- 腕 -->
+              <circle cx="247" cy="48" r="3" fill="#ef4444"/> <!-- マグカップ -->
+              
+              <!-- D: 流れ星 -->
+              <rect x="300" y="10" width="90" height="90" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" rx="4"/>
+              <text x="312" y="25" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">D</text>
+              <rect x="310" y="20" width="70" height="60" fill="#1e293b" rx="2"/> <!-- 夜空背景 -->
+              <circle cx="320" cy="30" r="1" fill="white"/><circle cx="350" cy="25" r="1" fill="white"/><circle cx="370" cy="40" r="1" fill="white"/>
+              <circle cx="330" cy="60" r="1" fill="white"/><circle cx="360" cy="70" r="1" fill="white"/>
+              <path d="M315 25 L375 65" stroke="#fef08a" stroke-width="2"/> <!-- 流れ星の軌跡 -->
+              <polygon points="375,65 372,60 380,68 370,68" fill="#fef08a"/> <!-- 星の頭 -->
+            </svg>
+            <p class="text-xs text-center text-gray-500 mt-2 font-sans">※イラストはイメージであり、出来事の順序とは一致しません。</p>
+          </div>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q3-1">
+            <p class="font-bold mb-3 text-lg">問1 Why did the author feel incredibly guilty upon arriving at the campsite?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-1" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① Because he broke the car's glass sunroof.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-1" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② Because he forgot to bring the tent from home.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-1" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ Because he fell asleep before the meteor shower started.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-1" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ Because he forgot to buy coffee for the next morning.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q3-2">
+            <p class="font-bold mb-3 text-lg">問2 Choose the correct chronological order of the events (A-D) as they occurred in the story.</p>
+            <ul class="list-disc pl-5 mb-4 text-md font-sans text-slate-700 space-y-1">
+              <li>A. Opening an empty trunk in a panic.</li>
+              <li>B. Looking up through the car's sunroof.</li>
+              <li>C. Drinking coffee outside in the morning.</li>
+              <li>D. Witnessing a bright shooting star.</li>
+            </ul>
+            <div class="flex items-center gap-2 font-sans">
+              <select class="order-select border border-slate-400 p-2 rounded bg-white w-16 text-center"><option value=""></option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+              <span>→</span>
+              <select class="order-select border border-slate-400 p-2 rounded bg-white w-16 text-center"><option value=""></option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+              <span>→</span>
+              <select class="order-select border border-slate-400 p-2 rounded bg-white w-16 text-center"><option value=""></option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+              <span>→</span>
+              <select class="order-select border border-slate-400 p-2 rounded bg-white w-16 text-center"><option value=""></option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q3-3">
+            <p class="font-bold mb-3 text-lg">問3 How did the author's feelings most likely change from the arrival at sunset to the next morning?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-3" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① From excited to angry to sad.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-3" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② From guilty to amazed to highly satisfied.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-3" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ From bored to nervous to happy.</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q3-3" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ From relaxed to guilty to extremely tired.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-6 flex justify-center"><button onclick="gradeSection(3)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform active:scale-95 text-lg">採点する</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab4" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第4問</h2><span class="font-sans text-slate-500 font-bold">(配点 12)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You are researching changes in teenagers' lifestyles for a social studies project and find this article and chart.</p>
+          
+          <h3 class="text-2xl font-bold text-center mb-4 mt-2 text-slate-800">The Changing After-School Hours</h3>
+          
+          <!-- グラフ領域 (100%積み上げ棒グラフ) -->
+          <div class="my-6 space-y-6">
+            <div class="bg-white p-4 rounded-xl border-2 border-slate-200 shadow-sm">
+              <svg viewBox="0 0 450 250" class="w-full h-auto font-sans">
+                <text x="225" y="20" font-size="14" text-anchor="middle" font-weight="bold" fill="#1e293b">How High School Students Spend After-School Time (%)</text>
+                
+                <!-- 軸 -->
+                <line x1="60" y1="200" x2="350" y2="200" stroke="#64748b" stroke-width="2"/>
+                <line x1="60" y1="200" x2="60" y2="40" stroke="#64748b" stroke-width="2"/>
+                
+                <!-- メモリ (0, 25, 50, 75, 100) -> 高さ160px -->
+                <text x="50" y="205" font-size="10" text-anchor="end" fill="#64748b">0</text>
+                <text x="50" y="165" font-size="10" text-anchor="end" fill="#64748b">25</text>
+                <text x="50" y="125" font-size="10" text-anchor="end" fill="#64748b">50</text>
+                <text x="50" y="85" font-size="10" text-anchor="end" fill="#64748b">75</text>
+                <text x="50" y="45" font-size="10" text-anchor="end" fill="#64748b">100</text>
+                
+                <!-- 補助線 -->
+                <line x1="60" y1="160" x2="350" y2="160" stroke="#e2e8f0" stroke-dasharray="3"/>
+                <line x1="60" y1="120" x2="350" y2="120" stroke="#e2e8f0" stroke-dasharray="3"/>
+                <line x1="60" y1="80" x2="350" y2="80" stroke="#e2e8f0" stroke-dasharray="3"/>
+                <line x1="60" y1="40" x2="350" y2="40" stroke="#e2e8f0" stroke-dasharray="3"/>
+
+                <!-- 2018 Data Bar -->
+                <text x="140" y="220" font-size="14" text-anchor="middle" font-weight="bold" fill="#475569">2018</text>
+                <!-- Study 20% = 32px -->
+                <rect x="110" y="168" width="60" height="32" fill="#3b82f6"/> 
+                <!-- Club 40% = 64px -->
+                <rect x="110" y="104" width="60" height="64" fill="#22c55e"/>
+                <!-- Job 10% = 16px -->
+                <rect x="110" y="88" width="60" height="16" fill="#f59e0b"/>
+                <!-- Screen 30% = 48px -->
+                <rect x="110" y="40" width="60" height="48" fill="#ef4444"/>
+
+                <!-- 2024 Data Bar -->
+                <text x="270" y="220" font-size="14" text-anchor="middle" font-weight="bold" fill="#475569">2024</text>
+                <!-- Study 20% = 32px -->
+                <rect x="240" y="168" width="60" height="32" fill="#3b82f6"/> 
+                <!-- Club 20% = 32px -->
+                <rect x="240" y="136" width="60" height="32" fill="#22c55e"/>
+                <!-- Job 15% = 24px -->
+                <rect x="240" y="112" width="60" height="24" fill="#f59e0b"/>
+                <!-- Screen 45% = 72px -->
+                <rect x="240" y="40" width="60" height="72" fill="#ef4444"/>
+
+                <!-- Legend (右側に縦並び) -->
+                <rect x="360" y="60" width="12" height="12" fill="#ef4444" rx="2"/> <text x="380" y="70" font-size="11" fill="#334155">Screen Time</text>
+                <rect x="360" y="90" width="12" height="12" fill="#f59e0b" rx="2"/> <text x="380" y="100" font-size="11" fill="#334155">Part-time Job</text>
+                <rect x="360" y="120" width="12" height="12" fill="#22c55e" rx="2"/> <text x="380" y="130" font-size="11" fill="#334155">School Clubs</text>
+                <rect x="360" y="150" width="12" height="12" fill="#3b82f6" rx="2"/> <text x="380" y="160" font-size="11" fill="#334155">Study / Homework</text>
+              </svg>
+            </div>
+          </div>
+
+          <p class="passage-text">
+            The stacked bar chart shows a significant shift in how high school students allocate their after-school hours. While the proportion of time dedicated to studying and homework has remained entirely stable at 20%, participation in school clubs has dropped sharply from 40% in 2018 to just 20% in 2024. Many schools across the country have been forced to reduce official club hours due to severe teacher shortages and budget cuts.
+          </p>
+          <p class="passage-text">
+            Instead of clubs, "Screen Time"—which includes watching videos, playing mobile games, and browsing social media—has surged to 45%, making it the dominant after-school activity. Psychologists warn that this sedentary behavior heavily contributes to physical inactivity and social isolation among youths. Interestingly, there is also a slight increase in part-time jobs (from 10% to 15%). Economic experts suggest this is primarily driven by recent inflation; as the cost of living rises, more students want to earn their own pocket money to buy personal items. To combat the negative effects of excessive screen time, several community centers are now launching local volunteer programs to encourage students to interact face-to-face and stay physically active.
+          </p>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q4-1">
+            <p class="font-bold mb-3 text-lg">問1 According to the graph, which activity saw the largest decrease from 2018 to 2024?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-1" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① Study / Homework</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-1" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② School Clubs</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-1" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ Part-time Job</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-1" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ Screen Time</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q4-2">
+            <p class="font-bold mb-3 text-lg">問2 Based on the text, what is given as a reason for the decrease in club activities?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-2" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Students overwhelmingly prefer to work part-time instead.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-2" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② There are not enough teachers available to run the clubs.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-2" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Parents are demanding that students study more at home.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-2" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Community centers are forcing students to do volunteer work.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q4-3">
+            <p class="font-bold mb-3 text-lg">問3 According to economic experts, why are part-time jobs becoming slightly more popular?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-3" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Because students want to help their local community centers.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-3" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② Because high schools are actively encouraging students to work.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-3" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Because inflation is causing students to want to earn more pocket money.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-3" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Because psychologists recommend working to avoid social isolation.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q4-4">
+            <p class="font-bold mb-3 text-lg">問4 What is a proposed solution mentioned in the text to reduce excessive screen time?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-4" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Banning smartphones entirely in all high schools.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-4" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② Increasing the amount of homework assignments given to students.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-4" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Introducing local volunteer programs to promote face-to-face interaction.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q4-4" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Forcing all students to join traditional sports clubs after school.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-6 flex justify-center"><button onclick="gradeSection(4)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform active:scale-95 text-lg">採点する</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab5" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第5問</h2><span class="font-sans text-slate-500 font-bold">(配点 16)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">Your English teacher asked you to read this story and complete a worksheet.</p>
+          
+          <h3 class="text-3xl font-bold text-center mb-6 mt-4 text-slate-800">The Silent Notes</h3>
+          
+          <p class="passage-text">
+            Kenji played the trumpet in his high school brass band. They were a technically skilled group, hitting every note perfectly according to the sheet music. However, they always lost at the regional competition. The judges consistently wrote the same feedback on their evaluation sheets: "Technically proficient, but lacks emotion."
+          </p>
+          <p class="passage-text">
+            At the beginning of the spring term, a new conductor named Ms. Reed arrived. She had previously directed professional orchestras and was famous for her unconventional teaching methods. At her first rehearsal, the band members sat straight in their chairs, ready to play the difficult piece they had been practicing for months.
+          </p>
+          <p class="passage-text">
+            Instead of opening the music sheets, Ms. Reed walked to the front of the room holding a large box. She told everyone to put their instruments down on the floor. Then, she handed out thick black blindfolds to every student. "Put these on," she commanded.
+          </p>
+          <p class="passage-text">
+            Murmurs of confusion filled the room. "Music is not just about reading black dots on a white page," she explained firmly. "It is about listening to the person sitting next to you. It is about breathing together." She asked them to sing their instrumental parts together as a choir, relying entirely on their ears to harmonize without any visual cues or hand gestures from her.
+          </p>
+          <p class="passage-text">
+            Kenji felt incredibly foolish at first. The band sounded terrible—like a chaotic mix of voices out of sync. But slowly, as the days passed, something changed. Stripped of his sight, Kenji's hearing became sharper. He started truly hearing the deep, rhythmic breathing of the tuba player behind him and the slight delay of the flutes across the room. He learned to adjust his own timing to match theirs instinctively.
+          </p>
+          <p class="passage-text">
+            For a whole month, they practiced mostly in the dark or wearing the blindfolds. They learned to feel the music's rhythm as a single, living, breathing organism. When Ms. Reed finally allowed them to take off the blindfolds and pick up their instruments to look at the sheet music again, the notes felt profoundly different. They weren't just mechanical instructions anymore; they were a map of shared emotions.
+          </p>
+          <p class="passage-text">
+            At the regional competition that summer, they played a slow, beautiful, and haunting piece. Kenji didn't stare blankly at the paper on his music stand; he watched Ms. Reed's passionate movements and listened intensely to the clarinets and trombones blending seamlessly with his trumpet. 
+          </p>
+          <p class="passage-text">
+            When the final note faded into silence, the audience gave them a massive standing ovation. They didn't win first place that year, but they proudly won the "Special Jury Award for Most Expressive Performance." Kenji smiled, finally realizing that true musical harmony comes from deep human connection, not just technical perfection.
+          </p>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          
+          <!-- ワークシートデザイン -->
+          <div class="bg-yellow-50 p-6 rounded-2xl border border-yellow-300 shadow-inner handwriting text-slate-800">
+            <h4 class="text-2xl font-bold border-b border-slate-400 pb-2 mb-4 text-center">Reading Worksheet</h4>
+            
+            <h5 class="font-bold text-lg mb-2">1. The Initial Problem</h5>
+            <p class="mb-4 pl-4">The brass band played perfectly according to the sheet music, but they always lost because their music lacked <span class="font-bold text-red-600 bg-white px-2 border border-slate-300 shadow-sm">【 30 】</span>.</p>
+
+            <h5 class="font-bold text-lg mb-2">2. Ms. Reed's Unconventional Method</h5>
+            <p class="mb-4 pl-4">To solve the problem, Ms. Reed made the students put down their instruments, wear <span class="font-bold text-red-600 bg-white px-2 border border-slate-300 shadow-sm">【 31 】</span>, and sing their parts.</p>
+            
+            <h5 class="font-bold text-lg mb-2">3. What Kenji Learned</h5>
+            <p class="mb-4 pl-4">Through this practice, Kenji realized that playing music requires a deep <span class="font-bold text-red-600 bg-white px-2 border border-slate-300 shadow-sm">【 32 】</span> with the other members of the band.</p>
+
+            <h5 class="font-bold text-lg mb-2">4. The Moral of the Story</h5>
+            <p class="mb-2 pl-4">The main message the author wants to convey is that <span class="font-bold text-red-600 bg-white px-2 border border-slate-300 shadow-sm">【 33 】</span>.</p>
+          </div>
+
+          <!-- Questions -->
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q5-1">
+            <p class="font-bold mb-4 text-lg">問1 Choose the best option for [ 30 ].</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-1" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① new instruments</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-1" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② practice time</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-1" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ emotion</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-1" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ sheet music</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q5-2">
+            <p class="font-bold mb-4 text-lg">問2 Choose the best option for [ 31 ].</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-2" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① blindfolds</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-2" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② heavy coats</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-2" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ earplugs</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-2" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ sunglasses</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q5-3">
+            <p class="font-bold mb-4 text-lg">問3 Choose the best option for [ 32 ].</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-3" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① perfect timing with the conductor</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-3" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② connection with others</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-3" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ loud volume</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-3" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ competition for the spotlight</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q5-4">
+            <p class="font-bold mb-4 text-lg">問4 Choose the best option for [ 33 ].</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-4" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① singing is always a better way to perform than playing the trumpet</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-4" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② true music requires listening to and feeling the presence of others</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-4" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ winning first place is the only true proof of a good high school band</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q5-4" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ new conductors should always ignore the sheet music completely</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-6 flex flex-col items-center">
+            <button onclick="gradeSection(5)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform active:scale-95 text-lg w-full md:w-auto">採点する</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab6" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第6問</h2><span class="font-sans text-slate-500 font-bold">(配点 12)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You are preparing a presentation for your science class. You found this article about a potential solution to future food shortages.</p>
+          
+          <h3 class="text-3xl font-bold text-center mb-6 mt-4 text-slate-800">Edible Insects: The Future of Food</h3>
+
+          <p class="passage-text">
+            As the global population approaches 10 billion by the year 2050, ensuring sustainable and sufficient food sources is becoming one of humanity's greatest challenges. Traditional livestock farming, such as raising cows and pigs, requires massive amounts of land, water, and feed. Furthermore, it produces high levels of greenhouse gases that contribute heavily to climate change. A highly promising, though culturally controversial, solution is the practice of eating insects, also scientifically known as entomophagy.
+          </p>
+          <p class="passage-text">
+            From a nutritional standpoint, edible insects like crickets and mealworms are considered superfoods. They are incredibly rich in high-quality protein, essential vitamins, and important minerals like iron and zinc. In fact, a single serving of crickets contains roughly the same amount of protein as a serving of beef, but with significantly less fat. This makes them an excellent dietary choice for human health.
+          </p>
+          <p class="passage-text">
+            Environmentally, the benefits of farming insects are enormous. Insects require only a fraction of the land and water that traditional cattle need. For example, to produce just 1 kilogram of beef, it takes approximately 15,000 liters of water. In stark contrast, to produce 1 kilogram of crickets, it takes only 1 liter of water. Furthermore, insects emit far fewer greenhouse gases and can be fed on organic waste, directly contributing to a sustainable circular economy.
+          </p>
+          <p class="passage-text">
+            Despite these overwhelming environmental and nutritional benefits, the biggest hurdle to widespread adoption is the "yuck factor." In many Western societies, eating insects is viewed with deep disgust and is often associated with dirt or poverty. To overcome this strong psychological barrier, innovative food companies are processing insects into invisible forms. A prime example is "cricket flour." This fine powder can easily be baked into everyday foods like breads, protein bars, and cookies, allowing consumers to get the nutritional benefits without having to look at a bug.
+          </p>
+          <p class="passage-text">
+            In conclusion, while it may take time for certain cultures to embrace entomophagy, the necessity of finding alternative protein sources is undeniable. Educating the public about the environmental realities and changing cultural perceptions through clever food processing will be the key to making insects a mainstream, sustainable food source in the near future.
+          </p>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          
+          <!-- プレゼンテーションスライド -->
+          <div class="bg-slate-200 p-6 rounded-2xl border border-slate-300 shadow-inner">
+            <h4 class="font-bold text-center mb-6 text-xl text-slate-800">Presentation Slides Draft</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 font-sans text-sm">
+              <!-- Slide 1 -->
+              <div class="slide-box aspect-video flex flex-col justify-center items-center relative bg-emerald-900 text-white">
+                <div class="absolute bottom-2 right-3 text-xs text-emerald-300">1</div>
+                <h5 class="font-bold text-xl text-center mb-2">Edible Insects:<br>The Future of Food</h5>
+              </div>
+              
+              <!-- Slide 2 -->
+              <div class="slide-box aspect-video relative flex flex-col">
+                <div class="absolute bottom-2 right-3 text-xs text-gray-400">2</div>
+                <div class="slide-title">Nutritional Value</div>
+                <ul class="list-disc pl-5 mt-1 space-y-2 text-slate-700">
+                  <li>Considered "superfoods".</li>
+                  <li>Rich in protein, vitamins, and minerals.</li>
+                  <li>Contains significantly less <span class="font-bold text-red-600 bg-red-50 px-1 border border-red-200 rounded">【 39 】</span> than beef.</li>
+                </ul>
+              </div>
+              
+              <!-- Slide 3 -->
+              <div class="slide-box aspect-video relative flex flex-col">
+                <div class="absolute bottom-2 right-3 text-xs text-gray-400">3</div>
+                <div class="slide-title">Environmental Impact</div>
+                <ul class="list-disc pl-5 mt-1 space-y-2 text-slate-700">
+                  <li>Requires very little water (1L per kg vs 15,000L for beef).</li>
+                  <li>Needs a fraction of the land used by cattle.</li>
+                  <li>Emits far fewer <span class="font-bold text-red-600 bg-red-50 px-2 py-0.5 border border-red-200 rounded mx-1">【 40 】</span>.</li>
+                </ul>
+              </div>
+              
+              <!-- Slide 4 -->
+              <div class="slide-box aspect-video relative flex flex-col">
+                <div class="absolute bottom-2 right-3 text-xs text-gray-400">4</div>
+                <div class="slide-title">The Main Challenge & Solution</div>
+                <ul class="list-disc pl-5 mt-1 space-y-2 text-slate-700">
+                  <li><strong>Challenge:</strong> The psychological barrier ("yuck factor") in Western societies.</li>
+                  <li><strong>Solution:</strong> Processing insects into <span class="font-bold text-red-600 bg-red-50 px-2 py-0.5 border border-red-200 rounded mx-1">【 41 】</span>, like cricket flour for cookies.</li>
+                </ul>
+              </div>
+              
+              <!-- Slide 5 -->
+              <div class="slide-box md:col-span-2 aspect-[3/1] relative flex flex-col justify-center items-center">
+                <div class="absolute bottom-2 right-3 text-xs text-gray-400">5</div>
+                <div class="slide-title w-full text-center">Conclusion</div>
+                <p class="text-center text-slate-700 mt-2">Overcoming cultural views is essential for a <br><span class="font-bold text-red-600 bg-red-50 px-3 py-1 border border-red-200 rounded inline-block mt-2 text-lg">【 42 】</span> future.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Questions -->
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q6-1">
+            <p class="font-bold mb-4 text-lg">問1 Choose the best option for [ 39 ] on Slide 2.</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-1" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① protein</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-1" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② fat</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-1" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ vitamins</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-1" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ water</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q6-2">
+            <p class="font-bold mb-4 text-lg">問2 Choose the best option for [ 40 ] on Slide 3.</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-2" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① organic wastes</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-2" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② essential minerals</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-2" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ greenhouse gases</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-2" value="4" class="mr-3 w-5 h-5 text-blue-600"><span>④ toxic pesticides</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q6-3">
+            <p class="font-bold mb-4 text-lg">問3 Choose the best option for [ 41 ] on Slide 4.</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-3" value="1" class="mr-3 w-5 h-5 text-blue-600"><span>① invisible forms</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-3" value="2" class="mr-3 w-5 h-5 text-blue-600"><span>② natural habitats</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-3" value="3" class="mr-3 w-5 h-5 text-blue-600"><span>③ large livestock</span></label>
+              <label class="flex items-center p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-3" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ expensive meat</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q6-4">
+            <p class="font-bold mb-4 text-lg">問4 Choose the best option for [ 42 ] on Slide 5.</p>
+            <div class="space-y-3 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-4" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① financially expensive</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-4" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② culturally controversial</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-4" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ psychological</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"><input type="radio" name="q6-4" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ sustainable</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-6 flex flex-col items-center">
+            <button onclick="gradeSection(6)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform active:scale-95 text-lg w-full md:w-auto">採点する</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab7" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第7問</h2><span class="font-sans text-slate-500 font-bold">(配点 16)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You are preparing a presentation for a social studies class. You read this article about the fashion industry and are organizing your notes.</p>
+          
+          <h3 class="text-2xl font-bold text-center mb-6">The High Cost of Fast Fashion</h3>
+          <p class="passage-text indent">The fashion industry is widely recognized as one of the most polluting industries in the world, largely due to the explosive rise of "fast fashion." Fast fashion refers to the mass production of cheap, trendy clothing that is intentionally designed to be worn only a few times before being thrown away. This business model encourages constant, rapid consumption, but it comes with severe hidden costs to our planet.</p>
+          <p class="passage-text indent">The negative environmental impact begins at the very start of the production phase. Growing conventional cotton requires immense amounts of water and highly toxic pesticides, which poison local soil and water sources. Furthermore, synthetic fabrics like polyester are made from petroleum, a fossil fuel. When we wash these polyester clothes in our washing machines at home, tiny plastic fibers known as microplastics break off and wash into the municipal wastewater. Eventually, these microplastics flow into the oceans, severely harming marine life and entering the global food chain.</p>
+          <p class="passage-text indent">The disposal phase of these garments is equally problematic. Because clothes are so cheap, consumers treat them as disposable items. Millions of tons of clothing end up in massive landfills or are burned in huge incinerators every single year. Because synthetic fabrics do not decompose naturally, they will remain in the ground for hundreds of years, continually releasing harmful greenhouse gases and chemicals into the atmosphere.</p>
+          <p class="passage-text indent">To combat this growing crisis, environmentalists and progressive brands advocate for a transition to a "Circular Economy." Unlike the traditional linear economic model of "take, make, dispose," a circular economy actively aims to keep materials in use for as long as possible. In the fashion industry, this means designing clothes that are durable, using recycled or organic materials, and creating effective systems for repairing and recycling garments so they never reach a landfill.</p>
+          <p class="passage-text indent">Consumers play a crucial and powerful role in this transition. By choosing to buy second-hand clothes, repairing damaged items instead of immediately throwing them away, and supporting ethical brands with transparent practices, individuals can directly reduce the market demand for fast fashion. Ultimately, the shift requires a change in mindset: moving away from viewing clothing as disposable trash, and instead treating it as a valuable, long-lasting resource.</p>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          <div class="bg-indigo-50 p-6 rounded-2xl shadow-inner border border-indigo-200 font-sans text-sm">
+            <h4 class="text-xl font-bold border-b border-slate-400 pb-2 mb-4">Your notes: Fast Fashion and the Environment</h4>
+            
+            <p class="font-bold mb-2">1. Definition of Fast Fashion</p>
+            <ul class="list-disc pl-6 mb-4 text-slate-700">
+              <li>Mass production of cheap, trendy, <span class="font-bold text-red-600 bg-red-50 px-1 border border-red-200 rounded">【 39 】</span> clothing.</li>
+            </ul>
+
+            <p class="font-bold mb-2">2. Environmental Costs</p>
+            <ul class="list-none space-y-2 mb-4 ml-4 text-slate-700">
+              <li>• <strong>Production:</strong> Cotton uses too much water and pesticides. Washing polyester releases <span class="font-bold text-red-600 bg-red-50 px-1 border border-red-200 rounded">【 40 】</span> into the oceans.</li>
+              <li>• <strong>Disposal:</strong> Synthetic fabrics in landfills do not decompose quickly and release harmful gases.</li>
+            </ul>
+
+            <p class="font-bold mb-2">3. The Proposed Solution</p>
+            <ul class="list-disc pl-6 mb-4 text-slate-700">
+              <li>Moving to a <span class="font-bold text-red-600 bg-red-50 px-1 border border-red-200 rounded">【 41 】</span> Economy (keeping materials in use for as long as possible).</li>
+            </ul>
+
+            <p class="font-bold mb-2">4. Consumer Action</p>
+            <ul class="list-disc pl-6 text-slate-700">
+              <li>Buy second-hand clothes and repair damaged ones.</li>
+              <li>Treat clothing as a <span class="font-bold text-red-600 bg-red-50 px-1 border border-red-200 rounded">【 42 】</span>, rather than something to throw away.</li>
+            </ul>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q7-1">
+            <p class="font-bold mb-3 text-lg">問1 Choose the best option for [ 39 ].</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-1" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① short-lived</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-1" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② expensive</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-1" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ durable</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-1" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ hand-made</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q7-2">
+            <p class="font-bold mb-3 text-lg">問2 Choose the best option for [ 40 ].</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-2" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① natural fertilizers</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-2" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② organic cotton seeds</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-2" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ microplastics</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-2" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ clean drinking water</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q7-3">
+            <p class="font-bold mb-3 text-lg">問3 Choose the best option for [ 41 ].</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-3" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Linear</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-3" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② Circular</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-3" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Polluting</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-3" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Disposable</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q7-4">
+            <p class="font-bold mb-3 text-lg">問4 Choose the best option for [ 42 ].</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-4" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① fashion statement for social media</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-4" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② symbol of high social status</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-4" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ temporary trend to follow</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q7-4" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ valuable resource</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-4 flex justify-center"><button onclick="gradeSection(7)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-10 rounded-full shadow-lg transition-transform active:scale-95 text-lg">採点する</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab8" class="tab-content hidden">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 lg:w-1/2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-6">
+            <h2 class="text-2xl font-bold">第8問</h2><span class="font-sans text-slate-500 font-bold">(配点 17)</span>
+          </div>
+          <p class="mb-4 text-sm text-gray-500 font-sans italic bg-slate-100 p-3 rounded">You are writing an essay discussing whether "Financial Literacy" (knowledge about money) should be a mandatory subject in high schools. You have gathered opinions and sources.</p>
+
+          <h4 class="font-bold text-lg mb-3 border-b pb-1">Step 1: Read a range of opinions</h4>
+          <div class="space-y-4 font-sans text-sm mb-8">
+            <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+              <span class="font-bold text-blue-900 block mb-1">Mr. Clark (Economics Teacher)</span>
+              Understanding credit cards, taxes, and interest rates is an essential life skill. Many young adults fall into heavy debt because they simply don't understand how loans work. Making financial literacy a mandatory subject will protect them from these traps.
+            </div>
+            <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+              <span class="font-bold text-red-900 block mb-1">Ms. Green (Math Teacher)</span>
+              We already teach percentages and compound interest in mathematics. We don't need an entirely separate subject for finance. The high school curriculum is already too crowded with necessary academic classes.
+            </div>
+            <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+              <span class="font-bold text-green-900 block mb-1">David (Student)</span>
+              I want to learn about investing and saving money for the future, but I think it should be an elective (optional) class, not mandatory. Some students might find it too stressful to think about serious adult responsibilities right now.
+            </div>
+            <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+              <span class="font-bold text-purple-900 block mb-1">Sarah (Parent)</span>
+              Schools should focus entirely on academic subjects like science, history, and literature. Teaching kids how to manage their personal money is the responsibility of parents at home, not the school or the government.
+            </div>
+            <div class="bg-orange-50 p-4 rounded-lg border border-orange-100">
+              <span class="font-bold text-orange-900 block mb-1">Dr. Lee (Sociologist)</span>
+              Unfortunately, not all parents possess good financial knowledge to pass on to their children. Relying solely on parents creates a massive wealth gap. A mandatory school class ensures equal opportunity for all students to succeed financially in society.
+            </div>
+          </div>
+
+          <h4 class="font-bold text-lg mb-3 border-b pb-1">Source A</h4>
+          <p class="passage-text text-sm">
+            A recent national study compared young adults (ages 18-25) from states with mandatory financial education to those without it. Young adults who took mandatory finance classes in high school were 30% less likely to have credit card debt and 20% more likely to have a healthy savings account. The study concluded that formal education directly and positively influences better financial decision-making in early adulthood.
+          </p>
+
+          <h4 class="font-bold text-lg mb-3 border-b pb-1">Source B</h4>
+          <p class="passage-text text-sm mb-2">A survey of 1,000 young adults asked: "Who taught you the most about managing money?"</p>
+          
+          <div class="border border-slate-300 rounded-xl p-4 bg-white mt-4">
+            <svg viewBox="0 0 350 150" class="w-full h-auto font-sans">
+              <!-- Bar Chart (Horizontal) -->
+              <text x="175" y="20" font-size="12" text-anchor="middle" font-weight="bold">Primary Source of Financial Knowledge (%)</text>
+              
+              <!-- Parents 65% -->
+              <text x="80" y="55" font-size="11" text-anchor="end" fill="#334155">Parents</text>
+              <rect x="90" y="45" width="162.5" height="15" fill="#3b82f6" rx="2"/> <!-- 65% * 2.5 -->
+              <text x="257" y="56" font-size="10" fill="#1e40af">65%</text>
+
+              <!-- Internet/Social Media 20% -->
+              <text x="80" y="80" font-size="11" text-anchor="end" fill="#334155">Internet/Social Media</text>
+              <rect x="90" y="70" width="50" height="15" fill="#f59e0b" rx="2"/> <!-- 20% * 2.5 -->
+              <text x="145" y="81" font-size="10" fill="#b45309">20%</text>
+
+              <!-- School 10% -->
+              <text x="80" y="105" font-size="11" text-anchor="end" fill="#334155">School</text>
+              <rect x="90" y="95" width="25" height="15" fill="#10b981" rx="2"/> <!-- 10% * 2.5 -->
+              <text x="120" y="106" font-size="10" fill="#047857">10%</text>
+
+              <!-- Friends 5% -->
+              <text x="80" y="130" font-size="11" text-anchor="end" fill="#334155">Friends</text>
+              <rect x="90" y="120" width="12.5" height="15" fill="#8b5cf6" rx="2"/> <!-- 5% * 2.5 -->
+              <text x="107" y="131" font-size="10" fill="#5b21b6">5%</text>
+              
+              <!-- Grid Line -->
+              <line x1="90" y1="35" x2="90" y2="140" stroke="#cbd5e1" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flex-1 lg:w-1/2 space-y-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q8-1">
+            <p class="font-bold mb-3 text-lg">問1 Which of the following best summarizes Sarah's opinion?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-1" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Financial education is too difficult for high school students to understand.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-1" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② Financial literacy should be taught by families at home, not by schools.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-1" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Math classes should be updated to include more practical money problems.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-1" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Schools need much more funding to teach financial literacy properly.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q8-2">
+            <p class="font-bold mb-3 text-lg">問2 Both Mr. Clark and Dr. Lee support mandatory financial education, but for different primary reasons. What are they?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-2" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Clark wants to protect students from debt; Lee wants to ensure equal opportunity in society.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-2" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② Clark wants to improve math scores; Lee wants to help parents save money.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-2" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Clark focuses on teaching investing; Lee focuses on banning credit card companies.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-2" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Clark believes parents are doing a bad job; Lee believes teachers need more work.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q8-3">
+            <p class="font-bold mb-3 text-lg">問3 Position: Financial literacy MUST be a mandatory subject in high schools.<br><br>【 40 】 and 【 41 】 support this position the most.<br>An idea shared by these two people is that 【 42 】.</p>
+            <p class="text-sm text-gray-500 mb-2">Options for [40] & [41] (Choose two): ① Mr. Clark, ② Ms. Green, ③ David, ④ Sarah, ⑤ Dr. Lee</p>
+            <div class="flex flex-wrap gap-4 mb-4 font-sans">
+              <label class="flex items-center cursor-pointer"><input type="checkbox" name="q8-3" value="1" class="mr-2">①</label>
+              <label class="flex items-center cursor-pointer"><input type="checkbox" name="q8-3" value="2" class="mr-2">②</label>
+              <label class="flex items-center cursor-pointer"><input type="checkbox" name="q8-3" value="3" class="mr-2">③</label>
+              <label class="flex items-center cursor-pointer"><input type="checkbox" name="q8-3" value="4" class="mr-2">④</label>
+              <label class="flex items-center cursor-pointer"><input type="checkbox" name="q8-3" value="5" class="mr-2">⑤</label>
+            </div>
+            <p class="text-sm text-gray-500 mb-2">Options for [42] (Choose one):</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-2 border rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-3-2" value="1" class="mt-1 mr-3 w-4 h-4 text-blue-600"><span>① learning about money is too stressful for teenagers right now.</span></label>
+              <label class="flex items-start p-2 border rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-3-2" value="2" class="mt-1 mr-3 w-4 h-4 text-blue-600"><span>② schools are fully responsible for teaching advanced science and literature.</span></label>
+              <label class="flex items-start p-2 border rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-3-2" value="3" class="mt-1 mr-3 w-4 h-4 text-blue-600"><span>③ the school curriculum should provide essential knowledge to protect all students' futures.</span></label>
+              <label class="flex items-start p-2 border rounded hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-3-2" value="4" class="mt-1 mr-3 w-4 h-4 text-blue-600"><span>④ parents should be the primary source of financial advice for their children.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q8-4">
+            <p class="font-bold mb-3 text-lg">問4 Based on Source A, what is the strongest argument FOR the mandatory class?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-4" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① It helps students get better, high-paying jobs immediately after graduation.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-4" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② It clearly leads to less debt and more savings in the real world.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-4" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ It forces parents to learn about finance alongside their children.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-4" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ It reduces the amount of time students have to spend studying difficult math.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 question-block" data-qid="q8-5">
+            <p class="font-bold mb-3 text-lg">問5 Based on Source B, which statement best supports Dr. Lee's concern?</p>
+            <div class="space-y-2 font-sans text-md">
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-5" value="1" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>① Only 10% of students learn from schools, meaning the vast majority rely on parents, whose knowledge may vary greatly.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-5" value="2" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>② The internet and social media are the most trusted sources of financial information for youth.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-5" value="3" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>③ Friends provide much better financial advice than professional teachers do.</span></label>
+              <label class="flex items-start p-3 border rounded-lg hover:bg-blue-50 cursor-pointer"><input type="radio" name="q8-5" value="4" class="mt-1 mr-3 w-5 h-5 text-blue-600"><span>④ Parents are doing an excellent job teaching finance, so schools don't need to interfere.</span></label>
+            </div>
+            <div class="explanation hidden font-sans mt-4"></div>
+          </div>
+
+          <div class="pt-4 flex justify-center"><button onclick="gradeSection(8)" class="grade-btn bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-10 rounded-full shadow-lg transition-transform active:scale-95 text-lg">採点する</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 総合結果 ==================== -->
+    <section id="tab9" class="tab-content hidden fade-in">
+      <div class="max-w-4xl mx-auto bg-white p-8 rounded-3xl shadow-md border border-gray-200">
+        <h2 class="text-3xl font-bold text-center mb-8 text-slate-800 border-b-2 pb-4">総合採点結果</h2>
+        
+        <div id="uncompleted-warning" class="hidden bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8">
+          <p class="text-yellow-800 font-bold">まだ採点していない大問があります。すべての大問の「採点する」ボタンを押してから結果を確認してください。</p>
+        </div>
+
+        <div id="results-content" class="hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="space-y-4">
+              <h3 class="text-xl font-bold text-slate-700 mb-4 border-b pb-2">大問ごとの得点</h3>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第1問</span>
+                <span class="text-lg font-bold"><span id="score-q1" class="text-blue-600">0</span> / 6 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第2問</span>
+                <span class="text-lg font-bold"><span id="score-q2" class="text-blue-600">0</span> / 12 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第3問</span>
+                <span class="text-lg font-bold"><span id="score-q3" class="text-blue-600">0</span> / 9 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第4問</span>
+                <span class="text-lg font-bold"><span id="score-q4" class="text-blue-600">0</span> / 12 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第5問</span>
+                <span class="text-lg font-bold"><span id="score-q5" class="text-blue-600">0</span> / 16 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第6問</span>
+                <span class="text-lg font-bold"><span id="score-q6" class="text-blue-600">0</span> / 12 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第7問</span>
+                <span class="text-lg font-bold"><span id="score-q7" class="text-blue-600">0</span> / 16 点</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-50 p-3 rounded border">
+                <span class="font-bold text-slate-600">第8問</span>
+                <span class="text-lg font-bold"><span id="score-q8" class="text-blue-600">0</span> / 17 点</span>
+              </div>
+            </div>
+            
+            <div class="flex flex-col items-center justify-center bg-blue-50 rounded-2xl border-2 border-blue-200 p-8 shadow-inner">
+              <p class="text-lg font-bold text-slate-600 mb-2">あなたの総合スコア</p>
+              <div class="text-6xl font-black text-blue-700 mb-4">
+                <span id="score-total">0</span><span class="text-2xl text-slate-500 font-bold ml-2">/ 100</span>
+              </div>
+              <p class="text-xl font-bold text-slate-700 bg-white px-6 py-2 rounded-full border border-blue-200 shadow-sm">得点率: <span id="score-percentage" class="text-blue-600">0</span>%</p>
+              <p id="score-message" class="mt-6 text-lg font-bold text-center text-slate-700"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button onclick="calculateTotal()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform active:scale-95 text-xl">成績表を更新する</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // === 採点データとロジック ===
+    const answers = {
+      'q1-1': '1', 'q1-2': '2', 'q1-3': '3',
+      'q2-1': '3', 'q2-2': '3', 'q2-3': '2', 'q2-4': '1',
+      'q3-1': '2', 'q3-2': 'ABDC', // Order
+      'q3-3': '2',
+      'q4-1': '2', 'q4-2': '2', 'q4-3': '3', 'q4-4': '3',
+      'q5-1': '3', 'q5-2': '1', 'q5-3': '2', 'q5-4': '2', 
+      'q6-1': '2', 'q6-2': '3', 'q6-3': '1', 'q6-4': '4',
+      'q7-1': ['1', '3'], 'q7-2': '2', 'q7-3': '2', 'q7-4': '4',
+      'q8-1': '2', 'q8-2': '1', 'q8-3': ['1', '5', '3'], 'q8-4': '2', 'q8-5': '1'
+    };
+
+    const explanations = {
+      'q1-1': 'Zoeは「super complicated with a huge rulebook（ルールが膨大で超複雑）」と聞いており、難しすぎる（too difficult）と考えています。',
+      'q1-2': 'Leoが乳製品（cheese）アレルギーであるため、チーズなしのピザ（without cheese）を頼むことになります。',
+      'q1-3': 'Youは「I\'ll call the cafe in advance...（事前にカフェに電話する）」と言っており、食事の注文についてカフェに確認する必要があります。',
+      'q2-1': '製品説明の「Personal Alarm」の項に「waking you up without disturbing your partner（パートナーの邪魔をせずに起こす）」とあります。',
+      'q2-2': 'User Aは「the battery only lasts about 6 hours... die before I wake up（バッテリーが6時間しかもたず、起きる前に切れる）」と述べています。',
+      'q2-3': 'User Cは「gentle alarm in my ear wakes me up perfectly every time without bothering my roommate（ルームメイトの邪魔をせずに完璧に起こしてくれる）」と絶賛しています。',
+      'q2-4': 'User Bは「silicone earpieces are actually too big for my small ears. They start to hurt physically（シリコンが大きすぎて物理的に痛くなる）」とサイズによる痛みを訴えています。',
+      'q3-1': 'トランクを開けたら空っぽで、「I had completely forgotten to pack it（テントを入れるのを完全に忘れていた）」ため、罪悪感（guilty）を感じました。',
+      'q3-2': 'トランクが空で焦る(A) → 車のサンルーフから星空を見上げる(B) → 大きな流れ星が流れる(D) → 朝コーヒーを飲む(C) の順です。',
+      'q3-3': '最初はテントを忘れて「guilty（罪悪感）」、流れ星を見て「magical (amazed)」、最後は「perfect (satisfied)」と変化しています。',
+      'q4-1': 'グラフを見ると、School Clubs（緑色）が2018年の40%から2024年の20%へと、最も大きく減少しています。',
+      'q4-2': '本文に「Many schools... have been forced to reduce official club hours due to severe teacher shortages（深刻な教員不足のため、多くの学校が部活動の時間を減らさざるを得なかった）」とあります。',
+      'q4-3': '専門家は「this is primarily driven by recent inflation; as the cost of living rises...（主に最近のインフレが原因で、生活費が上がるにつれて…）」と指摘しています。',
+      'q4-4': '最終文に「community centers are now launching local volunteer programs to encourage students to interact face-to-face（対面での交流を促すため、地域ボランティアプログラムを開始している）」とあります。',
+      'q5-1': '[30] 審査員は「Technically proficient, but lacks emotion（技術的には熟練しているが、感情が欠けている）」と評価していました（③）。',
+      'q5-2': '[31] Ms. Reedは生徒たちに「blindfolds（目隠し）」をさせ、耳だけでハーモニーを感じさせました（①）。',
+      'q5-3': '[32] 目隠しをして練習する中で、Kenjiは他のメンバーの息遣いやタイミングを感じ取り、「connection with others（他者との繋がり）」の重要性を学びました（②）。',
+      'q5-4': '[33] 結論として、真の音楽には技術の完璧さだけでなく、「listening to and feeling the presence of others（他者の存在を聴き、感じること）」が必要だと伝えています（②）。',
+      'q6-1': 'スライド2の[39]は、栄養面に関する内容です。本文に「significantly less fat（脂肪分がはるかに少ない）」とあるため、②fat が正解です。',
+      'q6-2': 'スライド3の[40]は、環境への影響です。本文に「emits far fewer greenhouse gases（温室効果ガスの排出量がはるかに少ない）」とあるため、③greenhouse gases が正解です。',
+      'q6-3': 'スライド4の[41]は、解決策です。本文に「processing insects into invisible forms, such as cricket flour（コオロギ粉のような見えない形に加工する）」とあるため、①invisible forms が正解です。',
+      'q6-4': 'スライド5の[42]は、結論です。本文の「sustainable food source in the near future（近い将来の持続可能な食料源）」から、④sustainable が正解です。',
+      'q7-1': '第1段落に「cheap, trendy clothing that is intentionally designed to be worn only a few times before being thrown away（数回着て捨てられるように意図的にデザインされた安価な服）」とあり、短命な（short-lived）が当てはまります。',
+      'q7-2': '第2段落に「When we wash these polyester clothes... tiny plastic fibers known as microplastics break off and wash into the oceans（洗濯するとマイクロプラスチックが海に流れ込む）」とあります。',
+      'q7-3': '第4段落で、解決策として「Circular Economy（循環型経済）」への移行が提唱されています。',
+      'q7-4': '最終段落で、消費者は服を使い捨てのゴミではなく、「valuable, long-lasting resource（価値ある資源）」として扱うべきだと結論づけています。',
+      'q8-1': 'Sarahは「Teaching kids how to manage their personal money is the responsibility of parents at home, not the school（お金の管理を教えるのは学校ではなく家庭の責任だ）」と述べています。',
+      'q8-2': 'Mr. Clarkは「protect them from these traps（借金の罠から彼らを守る）」ため、Dr. Leeは「ensures equal opportunity for all students（全生徒の平等な機会を確保する）」ためだと述べています。',
+      'q8-3': '必修化に賛成（MUST be a mandatory subject）しているのは、Mr. Clark（①）とDr. Lee（⑤）です。2人は共通して、必修化が生徒を守り機会を提供する（③）と考えています。',
+      'q8-4': 'Source Aの研究結果では、「less likely to have credit card debt and more likely to have a healthy savings account（借金が少なく、貯金が多い）」とあり、現実世界で借金減・貯金増に明確につながる（②）ことが最大の根拠です。',
+      'q8-5': 'Source Bのグラフから、若者の65%が親（Parents）から金融知識を学んでおり、学校（School）はわずか10%です。これはDr. Leeの「親に依存しすぎると（親の知識に差があるため）格差が生まれる」という懸念を裏付けています（①）。'
+    };
+
+    const pointWeights = {
+      'q1-1': 2, 'q1-2': 2, 'q1-3': 2,                     // 計6点
+      'q2-1': 3, 'q2-2': 3, 'q2-3': 3, 'q2-4': 3,          // 計12点
+      'q3-1': 3, 'q3-2': 3, 'q3-3': 3,                     // 計9点
+      'q4-1': 3, 'q4-2': 3, 'q4-3': 3, 'q4-4': 3,          // 計12点
+      'q5-1': 4, 'q5-2': 4, 'q5-3': 4, 'q5-4': 4,          // 計16点
+      'q6-1': 3, 'q6-2': 3, 'q6-3': 3, 'q6-4': 3,          // 計12点
+      'q7-1': 4, 'q7-2': 4, 'q7-3': 4, 'q7-4': 4,          // 計16点
+      'q8-1': 3, 'q8-2': 3, 'q8-3': 5, 'q8-4': 3, 'q8-5': 3  // 計17点 (q8-3は完全一致で5点)
+    };
+
+    const maxScores = {
+      1: 6, 2: 12, 3: 9, 4: 12, 5: 16, 6: 12, 7: 16, 8: 17
+    };
+
+    let userScores = {};
+
+    window.onload = updateReportCard;
+
+    function switchTab(tabNum) {
+      for (let i = 1; i <= 9; i++) {
+        const tab = document.getElementById('tab' + i);
+        const navBtn = document.getElementById('nav' + i);
+        if(tab) tab.classList.add('hidden');
+        if(navBtn) {
+          navBtn.classList.remove('bg-blue-600', 'bg-emerald-700', 'text-white', 'text-emerald-100', 'shadow-sm');
+          navBtn.classList.add('bg-slate-700', 'text-slate-300', 'hover:bg-slate-600');
+        }
+      }
+      
+      const targetTab = document.getElementById('tab' + tabNum);
+      if(targetTab) {
+        targetTab.classList.remove('hidden');
+        targetTab.classList.add('fade-in');
+      }
+      
+      const targetNav = document.getElementById('nav' + tabNum);
+      if(targetNav) {
+        targetNav.classList.remove('bg-slate-700', 'text-slate-300', 'hover:bg-slate-600');
+        if(tabNum === 9) {
+            targetNav.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+            calculateTotal(); 
+        } else {
+            targetNav.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function gradeSection(tabNum) {
+      const section = document.getElementById('tab' + tabNum);
+      const questions = section.querySelectorAll('.question-block');
+      
+      let allAnswered = true;
+      questions.forEach(q => {
+        const qId = q.getAttribute('data-qid');
+        if (q.querySelector('.order-select')) {
+          let selects = q.querySelectorAll('.order-select');
+          selects.forEach(s => { if(s.value === "") allAnswered = false; });
+        } else if (qId === 'q8-3' || qId === 'q7-1' || qId === 'q6-1') {
+           // q8-3 (checkbox x2 + radio x1), q7-1 (select x2), q6-1 (radio x1 - single answer)
+           if (qId === 'q8-3') {
+             let checkboxes = q.querySelectorAll('input[type="checkbox"]:checked');
+             let radio = q.querySelector('input[type="radio"]:checked');
+             if (checkboxes.length !== 2 || !radio) allAnswered = false;
+           } else if (qId === 'q7-1') {
+             let selects = q.querySelectorAll('.order-select');
+             selects.forEach(s => { if(s.value === "") allAnswered = false; });
+           }
+        } else if (q.querySelector('input[type="checkbox"]')) {
+           let checked = q.querySelectorAll('input:checked');
+           if (checked.length === 0) allAnswered = false; 
+        } else {
+           if (!q.querySelector('input:checked')) allAnswered = false;
+        }
+      });
+      
+      if (!allAnswered) {
+        alert('すべての問題（順序や複数選択の過不足を含む）に回答してください。');
+        return;
+      }
+      
+      let correctCount = 0;
+      let earnedPoints = 0;
+
+      questions.forEach(qBlock => {
+        const qId = qBlock.getAttribute('data-qid');
+        const correct = answers[qId];
+        const pointValue = pointWeights[qId];
+        let isCorrect = false;
+        let userAnswerStr = "";
+
+        if (qBlock.querySelector('.order-select')) {
+          let selects = qBlock.querySelectorAll('.order-select');
+          selects.forEach(s => userAnswerStr += s.value);
+          if (userAnswerStr === correct || (Array.isArray(correct) && correct.includes(userAnswerStr))) isCorrect = true;
+        } else if (qId === 'q8-3') {
+           let checks = Array.from(qBlock.querySelectorAll('input[type="checkbox"]:checked')).map(el => el.value);
+           let radio = qBlock.querySelector('input[type="radio"]:checked').value;
+           let correctChecks = [correct[0], correct[1]]; 
+           let correctRadio = correct[2]; 
+           if (checks.length === 2 && checks.includes(correctChecks[0]) && checks.includes(correctChecks[1]) && radio === correctRadio) {
+               isCorrect = true;
+           }
+        } else if (qBlock.querySelector('input[type="checkbox"]')) {
+           let checkedVals = Array.from(qBlock.querySelectorAll('input:checked')).map(el => el.value);
+           if (Array.isArray(correct)) {
+             if (checkedVals.length === correct.length && checkedVals.every(v => correct.includes(v))) {
+               isCorrect = true;
+             }
+           }
+        } else {
+           let checked = qBlock.querySelector('input:checked');
+           if (checked && checked.value === correct) isCorrect = true;
+        }
+        
+        qBlock.querySelectorAll('input, select').forEach(input => {
+          input.disabled = true;
+          if(input.parentElement.tagName === 'LABEL') input.parentElement.classList.remove('hover:bg-blue-50', 'cursor-pointer');
+        });
+        
+        const expDiv = qBlock.querySelector('.explanation');
+        expDiv.classList.remove('hidden');
+        
+        if (isCorrect) {
+          correctCount++;
+          earnedPoints += pointValue;
+          expDiv.innerHTML = `<span class="font-bold text-green-700 text-lg">✓ 正解！ (+${pointValue}点)</span><p class="mt-2 text-slate-700 leading-relaxed">${explanations[qId]}</p>`;
+          expDiv.className = "explanation mt-4 p-4 rounded-lg text-sm bg-green-50 border border-green-300 shadow-inner";
+        } else {
+          expDiv.innerHTML = `<span class="font-bold text-red-700 text-lg">✗ 不正解</span><p class="mt-2 text-slate-700 leading-relaxed">${explanations[qId]}</p>`;
+          expDiv.className = "explanation mt-4 p-4 rounded-lg text-sm bg-red-50 border border-red-300 shadow-inner";
+        }
+      });
+      
+      userScores[tabNum] = earnedPoints;
+      
+      section.querySelector('.grade-btn').classList.add('hidden');
+      
+      let nextBtnHtml = '';
+      if(tabNum < 8) {
+        nextBtnHtml = `<button onclick="switchTab(${tabNum+1})" class="ml-4 bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-3 px-6 rounded-full transition-colors">次の大問へ進む</button>`;
+      } else {
+        nextBtnHtml = `<button onclick="switchTab(9)" class="ml-4 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold py-3 px-6 rounded-full transition-colors">総合結果を見る</button>`;
+      }
+
+      let resultDiv = document.createElement('div');
+      resultDiv.className = "flex flex-col sm:flex-row justify-center items-center mt-6 fade-in gap-4";
+      resultDiv.innerHTML = `<div class="bg-white px-8 py-4 rounded-full shadow border border-gray-200 text-xl font-bold">得点: <span class="text-blue-600 text-3xl font-black">${earnedPoints}</span> / ${maxScores[tabNum]} 点</div> ${nextBtnHtml}`;
+      section.querySelector('.space-y-6').appendChild(resultDiv);
+
+      updateReportCard();
+    }
+
+    function updateReportCard() {
+      let totalEarned = 0;
+      for(let i = 1; i <= 8; i++) {
+        if(userScores[i] !== undefined) {
+          totalEarned += userScores[i];
+          let qScoreEl = document.getElementById(`score-q${i}`);
+          if (qScoreEl) qScoreEl.innerText = userScores[i];
+        }
+      }
+      let totalEl = document.getElementById('score-total');
+      if (totalEl) totalEl.innerText = totalEarned;
+      let pctEl = document.getElementById('score-percentage');
+      if (pctEl) pctEl.innerText = totalEarned;
+    }
+
+    function calculateTotal() {
+      const uncompletedWarning = document.getElementById('uncompleted-warning');
+      const resultsContent = document.getElementById('results-content');
+      
+      if (Object.keys(userScores).length < 8) {
+        uncompletedWarning.classList.remove('hidden');
+        resultsContent.classList.add('hidden');
+      } else {
+        uncompletedWarning.classList.add('hidden');
+        resultsContent.classList.remove('hidden');
+        
+        let totalScore = 0;
+        for (let i = 1; i <= 8; i++) {
+          const score = userScores[i] || 0;
+          document.getElementById(`score-q${i}`).innerText = score;
+          totalScore += score;
+        }
+        
+        document.getElementById('score-total').innerText = totalScore;
+        document.getElementById('score-percentage').innerText = totalScore; 
+        
+        const messageEl = document.getElementById('score-message');
+        if (totalScore >= 90) {
+          messageEl.innerText = "素晴らしい成績です！本番でもこの調子で頑張りましょう。";
+          messageEl.className = "mt-6 text-lg font-bold text-center text-green-600";
+        } else if (totalScore >= 75) {
+          messageEl.innerText = "高得点です！間違えた問題を復習してさらに上を目指しましょう。";
+          messageEl.className = "mt-6 text-lg font-bold text-center text-blue-600";
+        } else if (totalScore >= 60) {
+          messageEl.innerText = "平均的なスコアです。長文やグラフの読み取りを重点的に強化しましょう。";
+          messageEl.className = "mt-6 text-lg font-bold text-center text-orange-600";
+        } else {
+          messageEl.innerText = "基礎からの復習が必要です。まずは単語と文法をしっかり固めましょう。";
+          messageEl.className = "mt-6 text-lg font-bold text-center text-red-600";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
+                    viewKata.classList.remove('hidden'); viewTense.classList.add('hidden');
+                    btnKata.className = "flex-1 py-1.5 px-2 rounded-lg font-black text-sm transition-all bg-indigo-500 text-white shadow-sm";
+                    btnTense.className = "flex-1 py-1.5 px-2 rounded-lg font-black text-sm transition-all bg-transparent text-slate-500 hover:bg-slate-100";
+                    document.body.style.backgroundImage = "radial-gradient(#bae6fd 2px, transparent 2px)";
+                } else {
+                    viewTense.classList.remove('hidden'); viewKata.classList.add('hidden');
+                    btnTense.className = "flex-1 py-1.5 px-2 rounded-lg font-black text-sm transition-all bg-slate-700 text-white shadow-sm";
+                    btnKata.className = "flex-1 py-1.5 px-2 rounded-lg font-black text-sm transition-all bg-transparent text-indigo-400 hover:bg-indigo-100";
+                    document.body.style.backgroundImage = "radial-gradient(#cbd5e1 2px, transparent 2px)";
+                }
+            }
+
+            btnKata.addEventListener('click', () => switchTab('kata'));
+            btnTense.addEventListener('click', () => switchTab('tense'));
+
+            const savedTab = localStorage.getItem('app_global_tab') || 'kata';
+            switchTab(savedTab);
+
+            document.addEventListener('keydown', (e) => {
+                if(currentApp === 'kata') appKata.handleKey(e);
+                else appTense.handleKey(e);
+            });
+        });
+    </script>
+</body>
+</html>
